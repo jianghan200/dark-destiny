@@ -40,6 +40,7 @@ public class ChatPanel extends JPanel implements KeyListener {
 	private final Color fillColor = new Color(0, 0, 0, 70);
 	BufferedImage buffer = null;
 	private ChatManager cm;
+	private final boolean networkChat;
 	private JTextField tf;
 	private JTextArea tv;
 	private int x = 0;
@@ -48,21 +49,26 @@ public class ChatPanel extends JPanel implements KeyListener {
 	private final int height = 230;
 	private Runnable receiveMessageRunnable;
 	private Thread receiveMessageThread;
-	private boolean isReceiveMessage;
+	private volatile boolean isReceiveMessage;
 	private Cheat cheat;
 	private CommandPool commandPool;
 	private CommandFactory commandFactory;
 
 	public ChatPanel() {
-		//Init chat panel with ui component 
-		this.cm = new ChatManager();
+		this(true);
+	}
+
+	/**
+	 * @param enableNetwork
+	 *            false creates a local input box used for cheats in single
+	 *            player; it does not bind the multicast chat port.
+	 */
+	public ChatPanel(boolean enableNetwork) {
+		this.networkChat = enableNetwork;
+		this.cm = enableNetwork ? new ChatManager() : null;
 		cheat = new Cheat();
 		this.setBackground(fillColor);
-		try {
-			this.nls = (NLS) Class.forName(Config.NLS_NAME).newInstance();
-		} catch (Throwable e) {
-			// this.nls = new NLS();
-		}
+		this.nls = NLS.getInstance();
 		tv = new JTextArea(10, 30);
 		Border border = BorderFactory.createLineBorder(Color.BLACK, 1);
 		tv.setBorder(border);
@@ -102,7 +108,7 @@ public class ChatPanel extends JPanel implements KeyListener {
 						&& Config.IS_CHEAT_ALLOWED) {
 					commandFactory.setPlayerRole(Config.PLAYER_ROLE);
 					commandFactory.createCommand(cheatCommandName);
-				} else {
+				} else if (cm != null) {
 					cm.sendMessage(message);
 				}
 				tf.setText("");
@@ -120,41 +126,47 @@ public class ChatPanel extends JPanel implements KeyListener {
 	}
 
 	public void receiveMessage() {
-		// Show the message when message is received
-		while (this.isReceiveMessage) {
+		while (this.isReceiveMessage && cm != null) {
 			try {
-				String s = cm.receiveMessage();
-				tv.append(s + "\n"); // TODO: Change to dynamic user name after
-										// implementing mult-player game
+				String message = cm.receiveMessage();
+				if (message == null) {
+					break;
+				}
+				SwingUtilities.invokeLater(() -> tv.append(message + "\n"));
+			} catch (java.net.SocketException e) {
+				break;
 			} catch (Exception e) {
+				if (Config.DEBUGMODE) {
+					e.printStackTrace();
+				}
 			}
 		}
 	}
 
 	public void startReceiveMessage() {
-		// Start receive message thread
+		if (cm == null || !cm.isAvailable() || isReceiveMessage) {
+			return;
+		}
 		this.isReceiveMessage = true;
-		this.receiveMessageRunnable = new Runnable() {
-			public void run() {
-				receiveMessage();
-			};
-		};
-		this.receiveMessageThread = new Thread(this.receiveMessageRunnable);
-
+		this.receiveMessageThread = new Thread(this::receiveMessage,
+				"chat-receiver");
+		this.receiveMessageThread.setDaemon(true);
 		this.receiveMessageThread.start();
 	}
 
 	public void stopReceiveMessage() {
-		// Stop receiving message thread
-		try {
-			this.isReceiveMessage = false;
+		this.isReceiveMessage = false;
+		if (this.cm != null) {
 			this.cm.closeSocket();
-			this.receiveMessageThread.join();
-		} catch (InterruptedException e) {
-			// TODO Auto-generated catch block
-			if (Config.DEBUGMODE) {
-				e.printStackTrace();
+		}
+		if (this.receiveMessageThread != null
+				&& this.receiveMessageThread != Thread.currentThread()) {
+			try {
+				this.receiveMessageThread.join(1000);
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
 			}
+			this.receiveMessageThread = null;
 		}
 	}
 
@@ -168,7 +180,10 @@ public class ChatPanel extends JPanel implements KeyListener {
 			if (e.getKeyCode() == KeyEvent.VK_ENTER) {
 				this.sendMessage();
 			} else if (e.getKeyCode() == KeyEvent.VK_ESCAPE) {
-				SwingUtilities.getRoot(this).dispatchEvent(e);
+				setVisible(false);
+				if (SwingUtilities.getRoot(this) != null) {
+					SwingUtilities.getRoot(this).requestFocusInWindow();
+				}
 			}
 		} catch (Exception e1) {
 			e1.printStackTrace();
@@ -188,6 +203,8 @@ public class ChatPanel extends JPanel implements KeyListener {
 	public void setCommandPool(GameWorld gameWorld) {
 		this.commandPool = gameWorld.getCommandPool();
 		this.commandFactory = gameWorld.getCommandFactory();
-		cm.setCommandPool(gameWorld);
+		if (cm != null) {
+			cm.setCommandPool(gameWorld);
+		}
 	}
 }

@@ -1,89 +1,103 @@
 package com.darkdensity.net.lobby;
 
 import java.io.DataInputStream;
+import java.io.EOFException;
+import java.io.IOException;
 import java.net.Socket;
+import java.net.SocketException;
 
 import com.darkdensity.core.NetworkManager;
 import com.darkdensity.gui.MultiPlayerSettingPanel;
 import com.darkdensity.net.core.GameServer;
 import com.darkdensity.net.core.NetUtil;
 import com.darkdensity.setting.Config;
-/** 
-* @author Team A1 - Hei Yin Wong
-*/
+
+/**
+ * Lobby messages are serialized GameRequest objects. On the host, requests
+ * received from clients are applied locally and relayed to all other clients.
+ */
 public class GameLobbyRequestReceiver implements Runnable {
 
-	private NetworkManager networkManager;
-	private Socket socket;
-	private MultiPlayerSettingPanel multiPlayerSettingPanel;
+	private final NetworkManager networkManager;
+	private final Socket socket;
+	private final MultiPlayerSettingPanel multiPlayerSettingPanel;
 
 	public GameLobbyRequestReceiver(NetworkManager networkManager, Socket socket) {
 		this.networkManager = networkManager;
 		this.socket = socket;
-		this.multiPlayerSettingPanel = networkManager.getMultiPlayerSettingPanel();
+		this.multiPlayerSettingPanel = networkManager
+				.getMultiPlayerSettingPanel();
 	}
 
 	@Override
 	public void run() {
-		System.out.println("Gamelobby request receiver is running");
-		// TODO Auto-generated method stub
 		try {
-			int messageLength = 0;
-			byte[] message;
-
-			
-			while (networkManager.getState() == 1) {
-				DataInputStream dataInputStream = new DataInputStream(
-						socket.getInputStream());
-				while (networkManager.getState() == 1) {
-					try {
-						messageLength = dataInputStream.readInt();
-						break;
-					} catch (Throwable t) {
-						continue;
-					}
-				}
-				
-				if(networkManager.getState() != 1){
+			DataInputStream in = new DataInputStream(socket.getInputStream());
+			while (networkManager.getState() == 1 && !socket.isClosed()) {
+				int messageLength = in.readInt();
+				if (messageLength < 0 || messageLength > 1024 * 1024) {
 					break;
 				}
+				byte[] message = new byte[messageLength];
+				in.readFully(message);
+				Object raw = NetUtil.deserialize(message);
+				if (!(raw instanceof GameRequest)) {
+					continue;
+				}
+				GameRequest request = (GameRequest) raw;
 
-				message = new byte[messageLength];
-
-				dataInputStream.read(message);
-				Object request = NetUtil.deserialize(message);
-				
-				GameServer gServer = this.networkManager.getGameServer();
+				GameServer gServer = networkManager.getGameServer();
 				if (gServer != null) {
-					networkManager.getGameLobby().sendRequest((GameRequest) request);
+					applyRequest(request);
+					networkManager.getGameLobby().sendRequest(request);
+				} else {
+					applyRequest(request);
 				}
-				
-				if(request instanceof SwapTeamRequest){
-					this.multiPlayerSettingPanel.swapTeam((SwapTeamRequest)request);
-				}else if(request instanceof ChangeGameTimeRequest){
-					int gameTime = ((ChangeGameTimeRequest)request).getGameTime();
-					this.multiPlayerSettingPanel.getSettingPanel().setGameTimeText(gameTime + "");
-					Config.GAME_WINNING_TIME = gameTime * 60000;
-					System.out.println("GAMETIME: "+ Config.GAME_WINNING_TIME);
-				}else if(request instanceof ChangeRevealRequest){
-					boolean isFullReveal = ((ChangeRevealRequest)request).isFullReveal();
-					Config.IS_FULL_REVEAL = isFullReveal;
-					this.multiPlayerSettingPanel.getSettingPanel().setRevealState();
-					System.out.println("Set Reveal");
-				}else if(request instanceof ChangeCheatRequest){
-					boolean isCheatAllowed = ((ChangeCheatRequest)request).isCheat();
-					Config.IS_CHEAT_ALLOWED = isCheatAllowed;
-					this.multiPlayerSettingPanel.getSettingPanel().setCheatState();
-					System.out.println("Set Cheat");
-				}else if(request instanceof ChangeDifficultyRequest){
-					Config.DIFFICULTY = ((ChangeDifficultyRequest)request).getDifficulty();
-					this.multiPlayerSettingPanel.getSettingPanel().setDifficultyState();
-				}
-					
 			}
-
+		} catch (EOFException | SocketException e) {
+			// Lobby closed.
+		} catch (IOException e) {
+			if (Config.DEBUGMODE) {
+				e.printStackTrace();
+			}
 		} catch (Throwable t) {
-			t.printStackTrace();
+			if (Config.DEBUGMODE) {
+				t.printStackTrace();
+			}
+		}
+	}
+
+	private void applyRequest(GameRequest request) {
+		if (request instanceof SwapTeamRequest) {
+			SwapTeamRequest swap = (SwapTeamRequest) request;
+			networkManager.setPlayerRole(swap.getPlayerName(), swap.getTeam());
+			if (multiPlayerSettingPanel != null) {
+				multiPlayerSettingPanel.swapTeam(swap);
+			}
+		} else if (request instanceof ChangeGameTimeRequest) {
+			int gameTime = ((ChangeGameTimeRequest) request).getGameTime();
+			Config.GAME_WINNING_TIME = gameTime * 60000L;
+			if (multiPlayerSettingPanel != null) {
+				multiPlayerSettingPanel.getSettingPanel()
+						.setGameTimeText(String.valueOf(gameTime));
+			}
+		} else if (request instanceof ChangeRevealRequest) {
+			Config.IS_FULL_REVEAL = ((ChangeRevealRequest) request)
+					.isFullReveal();
+			if (multiPlayerSettingPanel != null) {
+				multiPlayerSettingPanel.getSettingPanel().setRevealState();
+			}
+		} else if (request instanceof ChangeCheatRequest) {
+			Config.IS_CHEAT_ALLOWED = ((ChangeCheatRequest) request).isCheat();
+			if (multiPlayerSettingPanel != null) {
+				multiPlayerSettingPanel.getSettingPanel().setCheatState();
+			}
+		} else if (request instanceof ChangeDifficultyRequest) {
+			Config.DIFFICULTY = ((ChangeDifficultyRequest) request)
+					.getDifficulty();
+			if (multiPlayerSettingPanel != null) {
+				multiPlayerSettingPanel.getSettingPanel().setDifficultyState();
+			}
 		}
 	}
 }

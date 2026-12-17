@@ -222,24 +222,20 @@ public class ControlManager implements KeyListener, MouseListener,
 	 */
 	@Override
 	public void keyPressed(KeyEvent e) {
-		System.out.println("!@#$%^&*(*&^%$#@!#$%^&*Key pressed");
 		if (!isKeyPressed) {
 			isKeyPressed = true;
 		
 			if (e.getKeyCode() == KeyEvent.VK_ENTER) {
 				gameWorld.getChatPanel().setVisible(true);
-				System.out
-						.println("************** set chat panel visiable = true**********");
 				gameWorld.getChatPanel().focusTf();
 			}
 
-			if (gameWorld.getNetworkManager() != null) {
-				if (e.getKeyCode() == KeyEvent.VK_C) {
-					System.out.println("capture audio");
-
-					gameWorld.getNetworkManager().getVoiceChatManager()
-							.captureAudio();
-				}
+			if (gameWorld.getNetworkManager() != null
+					&& gameWorld.getNetworkManager()
+							.getVoiceChatManager() != null
+					&& e.getKeyCode() == KeyEvent.VK_C) {
+				gameWorld.getNetworkManager().getVoiceChatManager()
+						.captureAudio();
 			}
 
 		}
@@ -251,14 +247,12 @@ public class ControlManager implements KeyListener, MouseListener,
 	 */
 	@Override
 	public void keyReleased(KeyEvent e) {
-		if (gameWorld.getNetworkManager() != null) {
-			if (e.getKeyCode() == KeyEvent.VK_C) {
-				System.out.println("sent message");
-				gameWorld.getNetworkManager().getVoiceChatManager()
-						.stopCapture();
-				gameWorld.getNetworkManager().getVoiceChatManager()
-						.sendVoiceMessage();
-			}
+		if (gameWorld.getNetworkManager() != null
+				&& gameWorld.getNetworkManager().getVoiceChatManager() != null
+				&& e.getKeyCode() == KeyEvent.VK_C) {
+			gameWorld.getNetworkManager().getVoiceChatManager().stopCapture();
+			gameWorld.getNetworkManager().getVoiceChatManager()
+					.sendVoiceMessage();
 		}
 		isKeyPressed = false;
 		e.consume();

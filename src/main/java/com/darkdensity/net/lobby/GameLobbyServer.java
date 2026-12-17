@@ -28,7 +28,7 @@ public class GameLobbyServer extends GameLobby {
 	}
 
 	@Override
-	public void sendRequest(GameRequest request) {
+	public synchronized void sendRequest(GameRequest request) {
 		System.out.println("Send request: " + request.getClass());
 		byte[] message;
 		for (Socket sc : clients) {
@@ -58,14 +58,16 @@ public class GameLobbyServer extends GameLobby {
 			try {
 				while (networkManager.getState() == 1) {
 					Socket socket = serverSocket.accept();
-					clients.add(socket);
+					synchronized (clients) {
+						clients.add(socket);
+					}
 					GameLobbyRequestReceiver gameLobbyRequestReceiver = new GameLobbyRequestReceiver(
 							networkManager, socket);
 					new Thread(gameLobbyRequestReceiver).start();
 				}
 
 			} catch (IOException e) {
-				if (Config.DEBUGMODE) {
+				if (Config.DEBUGMODE && networkManager.getState() == 1) {
 					e.printStackTrace();
 				}
 			}
@@ -74,12 +76,21 @@ public class GameLobbyServer extends GameLobby {
 
 	public void stop() {
 		try {
-			System.out.println("Game Lobby stopping...");
 			this.serverSocket.close();
 		} catch (IOException e) {
 			if (Config.DEBUGMODE) {
 				e.printStackTrace();
 			}
+		}
+		synchronized (clients) {
+			for (Socket socket : clients) {
+				try {
+					socket.close();
+				} catch (IOException e) {
+					// ignore
+				}
+			}
+			clients.clear();
 		}
 	}
 }

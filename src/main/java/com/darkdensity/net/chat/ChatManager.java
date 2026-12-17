@@ -38,6 +38,7 @@ public class ChatManager {
 
 			//因为该MulticastSocket对象需要接收，所以有指定端口
 			mcastSocket = new MulticastSocket(Config.CHAT_PORT);
+			mcastSocket.setReuseAddress(true);
 			ttl = mcastSocket.getTimeToLive();
 
 			Enumeration e = NetworkInterface.getNetworkInterfaces();
@@ -68,26 +69,34 @@ public class ChatManager {
 	}
 
 	public String receiveMessage() throws IOException {
-		//Handle receiving message process
+		if (mcastSocket == null || mcastSocket.isClosed()) {
+			return null;
+		}
 		byte buf[] = new byte[1024];
 		DatagramPacket datapack = new DatagramPacket(buf, buf.length);
 		mcastSocket.receive(datapack);
-		String packStr = new String(datapack.getData(), 0, datapack.getLength());
-		return packStr;
+		return new String(datapack.getData(), 0, datapack.getLength());
 	}
 
 	public void sendMessage(String message) throws Exception {
-		//Send message
+		if (mcastSocket == null || mcastSocket.isClosed()) {
+			return;
+		}
 		message = Config.PLAYER_NAME + ": " + message;
 		byte[] buf = message.getBytes();
 		DatagramPacket pack = new DatagramPacket(buf, buf.length,
 				InetAddress.getByName(Config.CHAT_GROUP), Config.CHAT_PORT);
 		mcastSocket.send(pack);
+	}
 
+	public boolean isAvailable() {
+		return mcastSocket != null && !mcastSocket.isClosed();
 	}
 
 	public void closeSocket() {
-		this.mcastSocket.close();
+		if (this.mcastSocket != null) {
+			this.mcastSocket.close();
+		}
 	}
 
 	public void setCommandPool(GameWorld gameworld) {

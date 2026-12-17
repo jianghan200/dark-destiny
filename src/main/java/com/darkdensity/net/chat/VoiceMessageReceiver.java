@@ -1,82 +1,66 @@
 package com.darkdensity.net.chat;
 
 import java.io.DataInputStream;
+import java.io.EOFException;
 import java.io.IOException;
-import java.io.ObjectInputStream;
 import java.net.Socket;
+import java.net.SocketException;
 
-import com.darkdensity.net.core.NetUtil;
 import com.darkdensity.setting.Config;
-/** 
-* @author Team A1 - Hei Yin Wong
-* @Decription handler for receiving voice message
-*/
+
+/**
+ * Reads length-prefixed audio chunks from one voice socket. On the host the
+ * chunks are forwarded to the other clients; on clients they are played.
+ */
 public class VoiceMessageReceiver implements Runnable {
 
-	DataInputStream dataInputStream;
-	private boolean isReceiveVoiceMessage;
-	private boolean isServer;
-	private VoiceChatManager cm;
-	private Socket socket;
+	private final DataInputStream dataInputStream;
+	private volatile boolean isReceiveVoiceMessage = true;
+	private final boolean isServer;
+	private final VoiceChatManager cm;
+	private final Socket socket;
 
-	
-
-	//init resource
 	public VoiceMessageReceiver(VoiceChatManager cm, Socket socket,
 			boolean isServer) {
-		// TODO Auto-generated constructor stub
+		this.isServer = isServer;
+		this.cm = cm;
+		this.socket = socket;
+		DataInputStream input = null;
 		try {
-			dataInputStream = new DataInputStream(socket.getInputStream());
-			isReceiveVoiceMessage = true;
-			this.isServer = isServer;
-			this.cm = cm;
-			this.socket = socket;
+			input = new DataInputStream(socket.getInputStream());
 		} catch (IOException e) {
-			if(Config.DEBUGMODE){e.printStackTrace();}
+			if (Config.DEBUGMODE) {
+				e.printStackTrace();
+			}
+			isReceiveVoiceMessage = false;
 		}
+		this.dataInputStream = input;
 	}
 
 	@Override
 	public void run() {
-		// TODO Auto-generated method stub
-		System.out.println("receive message is running");
-		
-		//Keep listen on port 3001, and trigger play audio process when received a message
-		while (isReceiveVoiceMessage) {
-			try{
-			int messageLength = 0;
-			while (true) {
-				try {
-					messageLength = dataInputStream.readInt();
+		if (dataInputStream == null) {
+			return;
+		}
+		try {
+			while (isReceiveVoiceMessage && !socket.isClosed()) {
+				int messageLength = dataInputStream.readInt();
+				if (messageLength < 0 || messageLength > 4 * 1024 * 1024) {
 					break;
-				} catch (Throwable t) {
-					continue;
+				}
+				byte[] message = new byte[messageLength];
+				dataInputStream.readFully(message);
+				if (isServer) {
+					((VoiceChatServer) cm).sendVoiceMessage(message);
+				} else {
+					cm.playAudio(message);
 				}
 			}
-			byte[] message = new byte[messageLength];
-			dataInputStream.readFully(message);
-			// VoicePacket vp = (VoicePacket) NetUtil.deserialize(message);
-			
-			
-			
-			System.out.println("Voice mail received");
-			if (isServer) {
-				((VoiceChatServer) cm).sendVoiceMessage(message);
-				System.out.println("Voice message is forward");
-			}
-
-			/*
-			 * if (vp.getSender().equals(Config.PLAYER_NAME)) { return; }
-			 */
-
-			System.out.println("received message length: " + message.length);
-			// cm.playAudio(vp.getMessage());
-			cm.playAudio(message);
-			System.out.println("play message done");
-			
-
-			}catch(Throwable t){
-				t.printStackTrace();
+		} catch (EOFException | SocketException e) {
+			// Peer closed the voice channel.
+		} catch (IOException e) {
+			if (Config.DEBUGMODE) {
+				e.printStackTrace();
 			}
 		}
 	}
@@ -84,5 +68,4 @@ public class VoiceMessageReceiver implements Runnable {
 	public void stopReceiveMessage() {
 		this.isReceiveVoiceMessage = false;
 	}
-
 }

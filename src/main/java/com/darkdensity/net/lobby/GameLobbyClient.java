@@ -31,7 +31,7 @@ public class GameLobbyClient extends GameLobby {
 	}
 
 	@Override
-	public void sendRequest(GameRequest request) {
+	public synchronized void sendRequest(GameRequest request) {
 		byte[] message;
 		try {
 			DataOutputStream dataOutputStream = new DataOutputStream(

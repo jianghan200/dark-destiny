@@ -2,6 +2,7 @@ package com.darkdensity.core;
 
 import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Image;
@@ -122,6 +123,9 @@ public class GameWorld extends JLayeredPane {
 	private Timer loadingTimer;
 	private Timer gameLoopTimer;
 	private GameLoadingPanel gameLoadingPanel;
+	private boolean clientLoadingFinished;
+	private boolean gameBeginReceived;
+	private JLabel waitingLabel;
 
 	/**
 	 * 
@@ -270,9 +274,7 @@ public class GameWorld extends JLayeredPane {
 		fpsLbl.setVisible(true);
 		fpsLbl.setForeground(Color.yellow);
 
-		// if (this.gameMode == GameMode.VERSUS || this.gameMode ==
-		// GameMode.COOP) {
-		chatPanel = new ChatPanel();
+		chatPanel = new ChatPanel(gameMode != GameMode.SOLO);
 		chatPanel.setLocation(0, getHeight() - chatPanel.getHeight());
 		chatPanel.setVisible(this.gameMode != GameMode.SOLO);
 		chatPanel.startReceiveMessage();
@@ -476,6 +478,12 @@ public class GameWorld extends JLayeredPane {
 		if (soundManager != null) {
 			soundManager.getThreadPool().shutdownNow();
 		}
+		if (chatPanel != null) {
+			chatPanel.stopReceiveMessage();
+		}
+		if (networkManager != null) {
+			networkManager.close();
+		}
 		GameCore.showMainMenu();
 	}
 
@@ -571,27 +579,6 @@ public class GameWorld extends JLayeredPane {
 		return commandPool;
 	}
 
-	//Trigger the init sprite method in tile manager to init the tile in the game start
-	public void initSprite() {
-		try {
-			if (networkManager.getServerSocket() != null) {
-				while (tileManager.getState() != TileManagerState.READY) {
-					System.out.println("NotReady");
-					tileManager.init();
-					commandPool.execute();
-				}
-				commandFactory.createCommand("ReadyCommand");
-				System.out.println("no of commnad:"
-						+ commandPool.getCommandPool().size());
-			}
-		} catch (Throwable e) {
-			if (Config.DEBUGMODE) {
-				if (Config.DEBUGMODE) {
-					e.printStackTrace();
-				}
-			}
-		}
-	}
 
 	public void startGame() {
 		if (!SwingUtilities.isEventDispatchThread()) {
@@ -611,7 +598,7 @@ public class GameWorld extends JLayeredPane {
 		try {
 			while (tileManager.getState() != TileManagerState.READY) {
 				tileManager.init();
-				commandPool.execute();
+				commandPool.executeInitialization();
 			}
 		} catch (Throwable e) {
 			if (Config.DEBUGMODE) {
@@ -644,10 +631,66 @@ public class GameWorld extends JLayeredPane {
 		revalidate();
 		repaint();
 		soundManager.getSoundPlayer("res/music/horror-ambient.wav").play();
+		clientLoadingFinished = true;
+		if (Config.IS_NETWORK_MODE && !Config.IS_SERVER) {
+			gameState = GameState.READY;
+			if (gameBeginReceived) {
+				beginGame();
+			} else {
+				showWaitingForHost();
+			}
+			return;
+		}
+		if (Config.IS_NETWORK_MODE && Config.IS_SERVER && networkManager != null
+				&& networkManager.getGameServer() != null) {
+			networkManager.getGameServer().sendGameBegin();
+		}
 		gameState = GameState.RUNNING;
 		gameLoop();
 		frame.requestFocusInWindow();
 	}
+
+	private void showWaitingForHost() {
+		if (waitingLabel == null) {
+			waitingLabel = new JLabel("Waiting for host...",
+					javax.swing.SwingConstants.CENTER);
+			waitingLabel.setForeground(Color.WHITE);
+			waitingLabel.setFont(new Font("Tahoma", Font.BOLD, 20));
+			waitingLabel.setSize(400, 40);
+			waitingLabel.setLocation(
+					(Config.PANEL_WIDTH - waitingLabel.getWidth()) / 2,
+					(Config.PANEL_HEIGHT - waitingLabel.getHeight()) / 2);
+			add(waitingLabel, JLayeredPane.DRAG_LAYER);
+		}
+		waitingLabel.setVisible(true);
+		revalidate();
+		repaint();
+	}
+
+	private void hideWaitingForHost() {
+		if (waitingLabel != null) {
+			waitingLabel.setVisible(false);
+			remove(waitingLabel);
+			revalidate();
+			repaint();
+		}
+	}
+
+	/** Called when the server announces that the simulation has begun. */
+	public void beginGame() {
+		if (gameState == GameState.END || gameState == GameState.RUNNING) {
+			return;
+		}
+		gameBeginReceived = true;
+		if (!clientLoadingFinished) {
+			return;
+		}
+		hideWaitingForHost();
+		gameState = GameState.RUNNING;
+		gameLoop();
+		frame.requestFocusInWindow();
+	}
+
 
 	public CommandFactory getCommandFactory() {
 		return commandFactory;

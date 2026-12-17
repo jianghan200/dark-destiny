@@ -11,114 +11,102 @@ import java.util.ArrayList;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.SwingUtilities;
 
+import com.darkdensity.core.GameCore;
 import com.darkdensity.core.NetworkManager;
 import com.darkdensity.net.chat.ChatPanel;
 import com.darkdensity.net.chat.VoiceChatManager;
 import com.darkdensity.net.lobby.SwapTeamRequest;
 import com.darkdensity.setting.Config;
+import com.darkdensity.setting.Constant.GameMode;
 import com.darkdensity.setting.Constant.PlayerRole;
 
 /**
- * 
- * @ClassName: MultiPlayerSettingPanel
- * @Description: Game lobby page for multiplayer
- * @author Team A1 - Hei Yin Wong
- * @date 19 Mar 2014 15:37:40
+ * Multiplayer lobby: roster, team selection, host-only settings, chat and
+ * voice controls. The host starts the game; clients wait for the host.
  */
 public class MultiPlayerSettingPanel extends AbstractPanel {
 
-	private JButton startGameBtn, backBtn;
-	private NetworkManager networkManager;
-	private ArrayList<JLabel> playerLabelList;
-	private ChatPanel chatPanel;
-	private JLabel serverIPLbl;
-	private JButton sendVoiceMessageBtn;
-	private SettingPanel settingPanel; //The small setting panel in the right hand side
-	private ArrayList<JButton> teamButtonList;
+	private static final int MAX_ROW = 4;
 
-	/**
-	 * 
-	* <p>Title: </p>
-	* <p>Description: </p> construct a new multi player mode 
-	* @param parent
-	* @param networkManager
-	 */
+	private JButton startGameBtn;
+	private JButton backBtn;
+	private final NetworkManager networkManager;
+	private final ArrayList<JLabel> playerLabelList = new ArrayList<JLabel>();
+	private final ArrayList<JButton> teamButtonList = new ArrayList<JButton>();
+	private final ChatPanel chatPanel;
+	private final JLabel serverIPLbl;
+	private final JButton sendVoiceMessageBtn;
+	private final SettingPanel settingPanel;
+	private VoiceChatManager voiceManager;
+
 	public MultiPlayerSettingPanel(JFrame parent, NetworkManager networkManager) {
 		super(parent);
 		this.networkManager = networkManager;
 		setLayout(null);
 
 		serverIPLbl = new JLabel();
-		serverIPLbl.setLocation(30, 20);
-		serverIPLbl.setSize(150, 20);
-		serverIPLbl.setText("Server IP:" + networkManager.getServerAddress());
-		this.initLabel(serverIPLbl);
+		serverIPLbl.setLocation(30, 50);
+		serverIPLbl.setSize(300, 20);
+		serverIPLbl.setText("Server IP: " + networkManager.getServerAddress());
+		initLabel(serverIPLbl);
 
 		JLabel playerListlbl = new JLabel("Player");
 		playerListlbl.setLocation(30, 100);
 		playerListlbl.setSize(100, 20);
-		this.initLabel(playerListlbl);
-		this.playerLabelList = new ArrayList<JLabel>();
-		this.teamButtonList = new ArrayList<JButton>();
+		initLabel(playerListlbl);
 
-		//labels show the palyer's infomation
-		for (int i = 1; i < 5; i++) {
+		for (int i = 0; i < MAX_ROW; i++) {
 			JLabel playerLabel = new JLabel("Waiting for connect");
 			initLabel(playerLabel);
-			playerLabel.setLocation(30, 100 + 20 * i);
+			playerLabel.setLocation(30, 120 + 20 * i);
 			playerLabel.setSize(200, 20);
-			this.playerLabelList.add(playerLabel);
+			playerLabelList.add(playerLabel);
 
 			JButton teamButton = new JButton();
-			teamButton.setLocation(200, 100 + 20 * i);
+			teamButton.setLocation(200, 120 + 20 * i);
 			teamButton.setSize(150, 20);
-			teamButton.setText(nls.teambtn_human);
-			this.initButton(teamButton);
-			this.teamButtonList.add(teamButton);
+			initButton(teamButton);
+			teamButton.setVisible(false);
+			teamButtonList.add(teamButton);
 		}
 
-		//start the game 
+		backBtn = new JButton(nls.backBtn);
+		initButton(backBtn);
+		backBtn.setSize(100, 20);
+		backBtn.setLocation(20, 15);
+
 		if (networkManager.getServerSocket() != null) {
-			startGameBtn = new JButton("Start Game");
+			startGameBtn = new JButton(nls.startBtn);
 			initButton(startGameBtn);
-			startGameBtn.setSize(100, 20);
+			startGameBtn.setSize(120, 24);
 			startGameBtn.setLocation(
-					Config.PANEL_WIDTH - startGameBtn.getWidth(), 20);
+					Config.PANEL_WIDTH - startGameBtn.getWidth() - 20, 15);
+		} else {
+			JLabel waiting = new JLabel("Waiting for host to start...");
+			waiting.setLocation(Config.PANEL_WIDTH - 260, 18);
+			waiting.setSize(240, 20);
+			initLabel(waiting);
 		}
-		
-		// chat panel
-		chatPanel = new ChatPanel();
-		chatPanel.setLocation(10, this.getHeight() - chatPanel.getHeight());
+
+		chatPanel = new ChatPanel(true);
+		chatPanel.setLocation(10, getHeight() - chatPanel.getHeight());
 		add(chatPanel);
-		chatPanel.startReceiveMessage();
 
-		// send voice message 
-		sendVoiceMessageBtn = new JButton("Send voice message");
+		sendVoiceMessageBtn = new JButton("Hold to Talk");
 		initButton(sendVoiceMessageBtn);
-		sendVoiceMessageBtn.setSize(100, 20);
-		sendVoiceMessageBtn.setLocation(chatPanel.getWidth(),
-				this.getHeight() - 40);
+		sendVoiceMessageBtn.setSize(120, 24);
+		sendVoiceMessageBtn.setLocation(
+				chatPanel.getX() + chatPanel.getWidth() + 20,
+				Config.PANEL_HEIGHT - 80);
+		sendVoiceMessageBtn.setEnabled(false);
 
-		//setting panel for color biling, full reveal and so om
 		settingPanel = new SettingPanel(networkManager);
-		this.add(settingPanel);
-		settingPanel
-				.setLocation(this.getWidth() - settingPanel.getWidth(), 100);
+		add(settingPanel);
+		settingPanel.setLocation(getWidth() - settingPanel.getWidth(), 100);
 
-	}
-
-	/**
-	 * @Title: setVCM
-	 * @Description: set the voice chat manager
-	 * @param VoiceChatManager
-	 *            vcm
-	 * @return void
-	 * @throws
-	 */
-	public void setVCM(VoiceChatManager vcm) {
-		sendVoiceMessageBtn.addMouseListener(new VoiceMessageButtonHandler(
-				this.networkManager.getVoiceChatManager()));
+		updatePlayerList();
 	}
 
 	private void initLabel(JLabel jLabel) {
@@ -128,129 +116,155 @@ public class MultiPlayerSettingPanel extends AbstractPanel {
 	}
 
 	protected void initButton(JButton button) {
-		super.initButton(button, listenner);
+		super.initButton(button, listener);
 		this.add(button);
-
 	}
 
 	@Override
 	public void paintComponent(Graphics g) {
 		super.paintComponent(g);
-		
 		g.drawImage(background, 0, 0, getWidth(), getHeight(), this);
 	}
 
 	@Override
 	public void update(long elapsedTime) {
-		// TODO Auto-generated method stub
-
 	}
 
 	@Override
 	public void reset() {
-		// TODO Auto-generated method stub
-
 	}
 
+	public void setVCM(VoiceChatManager vcm) {
+		this.voiceManager = vcm;
+		if (vcm == null || sendVoiceMessageBtn == null) {
+			return;
+		}
+		sendVoiceMessageBtn.setEnabled(true);
+		sendVoiceMessageBtn.addMouseListener(new VoiceButtonHandler(vcm));
+	}
+
+	/** Updates roster labels and team buttons from the network manager. */
 	public void updatePlayerList() {
-		System.out.println("Update player list");
-		ArrayList<String> playerList = this.networkManager.getPlayerList();
-		for (int i = 0; i < playerList.size(); i++) {
-			try {
-				this.playerLabelList.get(i).setText(playerList.get(i));
-			} catch (Exception e) {
-				// TODO to handle more than 5 player
+		if (!SwingUtilities.isEventDispatchThread()) {
+			SwingUtilities.invokeLater(this::updatePlayerList);
+			return;
+		}
+		ArrayList<String> playerList = networkManager.getPlayerList();
+		for (int i = 0; i < MAX_ROW; i++) {
+			JButton teamButton = teamButtonList.get(i);
+			if (i < playerList.size()) {
+				String name = playerList.get(i);
+				playerLabelList.get(i).setText(name);
+				PlayerRole role = networkManager.getPlayerRole(name);
+				teamButton.setText(role == PlayerRole.SURVIVOR
+						? nls.teambtn_human : nls.teambtn_zombie);
+				boolean ownRow = name.equals(Config.PLAYER_NAME);
+				boolean canSwitch = networkManager.getGameMode() == GameMode.VERSUS;
+				teamButton.setVisible(canSwitch);
+				teamButton.setEnabled(canSwitch && ownRow);
+				if (ownRow) {
+					Config.PLAYER_ROLE = networkManager.getGameMode() == GameMode.COOP
+							? PlayerRole.SURVIVOR : role;
+				}
+			} else {
+				playerLabelList.get(i).setText("Waiting for connect");
+				teamButton.setVisible(false);
+				teamButton.setEnabled(false);
 			}
 		}
 	}
 
-	ActionListener listenner = new ActionListener() {
+	public void swapTeam(SwapTeamRequest request) {
+		networkManager.setPlayerRole(request.getPlayerName(),
+				request.getTeam());
+		updatePlayerList();
+	}
+
+	public void showError() {
+		if (startGameBtn != null) {
+			startGameBtn.setEnabled(false);
+		}
+	}
+
+	public void noError() {
+		if (startGameBtn != null) {
+			startGameBtn.setEnabled(true);
+		}
+	}
+
+	public SettingPanel getSettingPanel() {
+		return settingPanel;
+	}
+
+	public void stopChatPanel() {
+		chatPanel.stopReceiveMessage();
+	}
+
+	public void focusChat() {
+		chatPanel.setVisible(true);
+		chatPanel.focusTf();
+	}
+
+	ActionListener listener = new ActionListener() {
 		public void actionPerformed(ActionEvent e) {
 			JButton jb = (JButton) e.getSource();
-			JFrame jFrame = (JFrame) MultiPlayerSettingPanel.this.getRootPane()
-					.getParent();
-			if (jb.equals(startGameBtn)) {
-				try {
-					networkManager
-							.startGame(jFrame, settingPanel.getGameTime());
-					chatPanel.stopReceiveMessage();
-
-				} catch (Throwable e1) {
-					// TODO Auto-generated catch block
-					e1.printStackTrace();
+			if (jb == startGameBtn) {
+				if (!settingPanel.isGameTimeValid()) {
+					return;
 				}
-			} else if (jb.equals(backBtn)) {
-				jFrame.setContentPane(new MainMenuPanel(jFrame));
+				networkManager.startGame(GameCore.frame,
+						settingPanel.getGameTime());
+				chatPanel.stopReceiveMessage();
+			} else if (jb == backBtn) {
+				networkManager.close();
+				GameCore.showMainMenu();
 			} else {
 				for (int i = 0; i < teamButtonList.size(); i++) {
-					JButton teamButton = teamButtonList.get(i);
-					if (playerLabelList.get(i).getText()
-							.equals(Config.PLAYER_NAME)) {
-						SwapTeamRequest swapTeamRequest;
-						if (teamButton.getText().equals(nls.teambtn_human)) {
-							teamButton.setText(nls.teambtn_zombie);
-							Config.PLAYER_ROLE = PlayerRole.ZOMBIE;
-							swapTeamRequest = new SwapTeamRequest(
-									Config.PLAYER_NAME, PlayerRole.ZOMBIE);
-						} else {
-							teamButton.setText(nls.teambtn_zombie);
-							teamButton.setText(nls.teambtn_human);
-							Config.PLAYER_ROLE = PlayerRole.SURVIVOR;
-							swapTeamRequest = new SwapTeamRequest(
-									Config.PLAYER_NAME, PlayerRole.SURVIVOR);
+					if (teamButtonList.get(i) == jb) {
+						String playerName = playerLabelList.get(i).getText();
+						if (!playerName.equals(Config.PLAYER_NAME)
+								|| networkManager.getGameMode() != GameMode.VERSUS) {
+							return;
 						}
-
-						teamButton.setBorder(null);
-						teamButton.setBorder(null);
-						teamButton.setContentAreaFilled(false);
-						
-						networkManager.getGameLobby().sendRequest(swapTeamRequest);
-						
-						System.out.println("Player: "
-								+ swapTeamRequest.getPlayerName());
-						System.out.println("To team: "
-								+ swapTeamRequest.getTeam());
-
+						PlayerRole newRole = networkManager
+								.getPlayerRole(playerName) == PlayerRole.SURVIVOR
+										? PlayerRole.ZOMBIE
+										: PlayerRole.SURVIVOR;
+						networkManager.setPlayerRole(playerName, newRole);
+						Config.PLAYER_ROLE = newRole;
+						networkManager.getGameLobby()
+								.sendRequest(new SwapTeamRequest(playerName,
+										newRole));
+						updatePlayerList();
+						return;
 					}
 				}
 			}
 		}
 	};
 
-	public void stopChatPanel() {
-		this.chatPanel.stopReceiveMessage();
-	}
+	private static class VoiceButtonHandler implements MouseListener {
+		private final VoiceChatManager vcm;
 
-	private class VoiceMessageButtonHandler implements MouseListener {
-
-		private VoiceChatManager vcm;
-
-		public VoiceMessageButtonHandler(VoiceChatManager vcm) {
+		VoiceButtonHandler(VoiceChatManager vcm) {
 			this.vcm = vcm;
 		}
 
 		@Override
 		public void mouseClicked(MouseEvent e) {
-			// TODO Auto-generated method stub
-
 		}
 
 		@Override
 		public void mouseEntered(MouseEvent e) {
-			// TODO Auto-generated method stub
-
 		}
 
 		@Override
 		public void mouseExited(MouseEvent e) {
-			// TODO Auto-generated method stub
-
 		}
 
 		@Override
 		public void mousePressed(MouseEvent e) {
 			vcm.captureAudio();
-
 		}
 
 		@Override
@@ -258,43 +272,5 @@ public class MultiPlayerSettingPanel extends AbstractPanel {
 			vcm.stopCapture();
 			vcm.sendVoiceMessage();
 		}
-
 	}
-
-	public void swapTeam(SwapTeamRequest request) {
-		// TODO Auto-generated method stub
-		for (int i = 0; i < playerLabelList.size(); i++) {
-			if (playerLabelList.get(i).getText()
-					.equals(request.getPlayerName())) {
-				JButton teamButton = teamButtonList.get(i);
-				if (request.getTeam().equals(PlayerRole.SURVIVOR)) {
-					teamButton.setText(nls.teambtn_human);
-				} else {
-					teamButtonList.get(i).setText(nls.teambtn_zombie);
-				}
-				teamButton.setBorder(null);
-				teamButton.setBorder(null);
-				teamButton.setContentAreaFilled(false);
-				break;
-			}
-		}
-	}
-
-	public void showError() {
-		// TODO Auto-generated method stub
-		this.startGameBtn.setEnabled(false);
-		
-	}
-	public void noError() {
-		// 
-		this.startGameBtn.setEnabled(true);
-	}
-
-	public SettingPanel getSettingPanel() {
-		return settingPanel;
-	}
-
-	
-	
-
 }

@@ -18,6 +18,7 @@ import com.darkdensity.setting.Config;
  */
 public class CommandPool {
 	private final Queue<Command> commandPool = new ConcurrentLinkedQueue<Command>();
+	private final Queue<Command> networkCommandPool = new ConcurrentLinkedQueue<Command>();
 
 	private final GameWorld gameWorld;
 	private NetworkManager networkManager;
@@ -37,7 +38,9 @@ public class CommandPool {
 
 	/** Snapshot of pending commands, mainly for debugging. */
 	public ArrayList<Command> getCommandPool() {
-		return new ArrayList<Command>(commandPool);
+		ArrayList<Command> all = new ArrayList<Command>(commandPool);
+		all.addAll(networkCommandPool);
+		return all;
 	}
 
 	public void addCommand(Command command) {
@@ -75,7 +78,7 @@ public class CommandPool {
 			decoder.setGridMap(gameWorld.getGridMap());
 			Command command = decoder.unpack(packet);
 			if (command != null) {
-				commandPool.add(command);
+				networkCommandPool.add(command);
 			}
 		} catch (Throwable t) {
 			if (Config.DEBUGMODE) {
@@ -84,15 +87,30 @@ public class CommandPool {
 		}
 	}
 
+	/** Drains only locally created commands; used while loading the world. */
+	public void executeInitialization() throws IOException,
+			InstantiationException, IllegalAccessException,
+			ClassNotFoundException {
+		executeBatch(commandPool);
+	}
+
 	public void execute() throws IOException, InstantiationException,
 			IllegalAccessException, ClassNotFoundException {
+		executeBatch(commandPool);
+		executeBatch(networkCommandPool);
+	}
+
+	private void executeBatch(Queue<Command> queue) throws IOException,
+			InstantiationException, IllegalAccessException,
+			ClassNotFoundException {
 		ArrayList<Command> batch = new ArrayList<Command>();
 		Command command;
-		while ((command = commandPool.poll()) != null) {
+		while ((command = queue.poll()) != null) {
 			batch.add(command);
 		}
 		for (Command pending : batch) {
 			pending.execute();
 		}
 	}
+
 }

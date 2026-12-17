@@ -2,166 +2,150 @@ package com.darkdensity.net.core;
 
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
+import java.io.EOFException;
+import java.io.IOException;
 import java.net.Socket;
 import java.util.ArrayList;
+
+import javax.swing.SwingUtilities;
 
 import com.darkdensity.core.GameCore;
 import com.darkdensity.core.GameWorld;
 import com.darkdensity.core.NetworkManager;
 import com.darkdensity.gui.MultiPlayerSettingPanel;
-import com.darkdensity.net.lobby.GameLobby;
 import com.darkdensity.net.lobby.GameLobbyClient;
 import com.darkdensity.setting.Config;
-import com.darkdensity.setting.Constant.GameMode;
-/** 
-* @author Team A1 - Hei Yin Wong
-*/
+import com.darkdensity.setting.Constant.PlayerRole;
+
+/**
+ * Client-side connection setup. Joins the lobby over the game socket, listens
+ * for roster updates and the host's start configuration, then hands the socket
+ * to the in-game receiver thread.
+ */
 public class GameClientIO {
 
-	private Socket socket;
-	private NetworkManager networkManager;
-
-	private int messageLength;
-	private byte[] messageAry;
-	private DataInputStream dataInputStream;
-	private DataOutputStream dataOutputStream;
-	private Thread waitToStartGameThread;
-	private GameWorld gameWorld;
+	private final Socket socket;
+	private final NetworkManager networkManager;
 	private MultiPlayerSettingPanel multiPlayerSettingPanel;
 
 	public GameClientIO(NetworkManager networkManager, Socket socket) {
 		this.socket = socket;
 		this.networkManager = networkManager;
-		try {
-			this.dataInputStream = new DataInputStream(socket.getInputStream());
-			this.dataOutputStream = new DataOutputStream(
-					socket.getOutputStream());
-		} catch (Throwable t) {
-			t.printStackTrace();
-		}
 	}
 
 	public void handleConnection() {
 		try {
-
-			System.out.println("---Connected---");
-
 			connectToGameLobby();
-
 			waitToStartGame();
-
 		} catch (Throwable t) {
-			t.printStackTrace();
+			if (Config.DEBUGMODE) {
+				t.printStackTrace();
+			}
 		}
-
 	}
 
 	public void connectToGameLobby() throws Throwable {
-		int messageLength;
-		byte[] messageAry;
-		String message;
-
-		DataOutputStream dataOutputStream = new DataOutputStream(
-				socket.getOutputStream());
-		DataInputStream dataInputStream = new DataInputStream(
-				socket.getInputStream());
-
-		messageAry = Config.PLAYER_NAME.getBytes();
-		messageLength = messageAry.length;
-
-		dataOutputStream.writeInt(messageLength);
-		dataOutputStream.write(messageAry);
-		dataOutputStream.flush();
+		DataOutputStream out = new DataOutputStream(socket.getOutputStream());
+		byte[] name = Config.PLAYER_NAME.getBytes("UTF-8");
+		out.writeInt(name.length);
+		out.write(name);
+		out.flush();
 
 		multiPlayerSettingPanel = new MultiPlayerSettingPanel(GameCore.frame,
 				networkManager);
 		multiPlayerSettingPanel.setVCM(networkManager.getVoiceChatManager());
-
 		networkManager.setMultiPlayerSettingPanel(multiPlayerSettingPanel);
-		
 		GameCore.frame.setContentPane(multiPlayerSettingPanel);
-		
-		
-		GameLobby gameLobby = new GameLobbyClient(networkManager, socket.getInetAddress().getHostAddress());
-		networkManager.setGameLobby(gameLobby);
-		
+		GameCore.frame.revalidate();
+		GameCore.frame.repaint();
 
+		GameLobbyClient gameLobby = new GameLobbyClient(networkManager,
+				socket.getInetAddress().getHostAddress());
+		networkManager.setGameLobby(gameLobby);
 	}
 
-	public void waitToStartGame() throws Throwable {
-		Runnable runnable = new Runnable() {
-
-			@Override
-			public void run() {
-				try {
-					// TODO Auto-generated method stub
-
-					int messageLength;
-					byte[] messageAry;
-					DataInputStream dataInputStream;
-
-					dataInputStream = new DataInputStream(
-							socket.getInputStream());
-
-					
-					while (networkManager.getState() == 1) {
-						while (true) {
-							// TODO start game
-							try {
-								messageLength = dataInputStream.readInt();
-								break;
-							} catch (Throwable t) {
-								continue;
-							}
-						}
-
-						messageAry = new byte[messageLength];
-						dataInputStream.read(messageAry);
-
-						if (new String(messageAry)
-								.equals(NetConstant.STARTGAMECOMMAND)) {
-							Config.IS_NETWORK_MODE = true;
-							networkManager.setState(2);
-							System.out
-									.println("message ary equal to start game command");
-							networkManager.getGameLobby().stop();
-							// NetworkManager.this.startGame();
-							gameWorld = new GameWorld(
-									networkManager.getFrame(),
-									GameMode.VERSUS);
-							gameWorld.setNetworkManager(networkManager);
-							networkManager.getFrame().setContentPane(gameWorld);
-
-							gameWorld.startGame();
-
-							multiPlayerSettingPanel.stopChatPanel();
-							new Thread(new GameServerCommandReceiver(gameWorld,
-									networkManager, socket)).start();
-							System.out
-									.println("new game server command receiver is executed");
-
-						} else {
-							Object obj = NetUtil.deserialize(messageAry);
-							if (obj instanceof ArrayList) {
-								System.out.println("---Client list---");
-								ArrayList<String> playerList = (ArrayList<String>) obj;
-								for (String s : playerList) {
-									System.out.println(s);
-								}
-
-								networkManager.setPlayerList(playerList);
-								multiPlayerSettingPanel.updatePlayerList();
-							}
-						}
-
+	public void waitToStartGame() {
+		Thread thread = new Thread(() -> {
+			try {
+				DataInputStream in = new DataInputStream(
+						socket.getInputStream());
+				while (networkManager.getState() == 1) {
+					int length = in.readInt();
+					if (length < 0 || length > 64 * 1024 * 1024) {
+						throw new IOException("Invalid message length "
+								+ length);
 					}
-				} catch (Throwable t) {
+					byte[] bytes = new byte[length];
+					in.readFully(bytes);
+					Object payload = NetUtil.deserialize(bytes);
+					if (payload instanceof PlayerNameAssignment) {
+						Config.PLAYER_NAME = ((PlayerNameAssignment) payload)
+								.getName();
+					} else if (payload instanceof ArrayList) {
+						@SuppressWarnings("unchecked")
+						ArrayList<String> players = (ArrayList<String>) payload;
+						networkManager.setPlayerList(players);
+						if (multiPlayerSettingPanel != null) {
+							SwingUtilities.invokeLater(
+									() -> multiPlayerSettingPanel
+											.updatePlayerList());
+						}
+					} else if (payload instanceof StartGameInfo) {
+						handleStart((StartGameInfo) payload);
+						break;
+					}
+				}
+			} catch (EOFException e) {
+				// Host closed the lobby.
+			} catch (Throwable t) {
+				if (Config.DEBUGMODE) {
 					t.printStackTrace();
 				}
-
 			}
-		};
-		waitToStartGameThread = new Thread(runnable);
-		waitToStartGameThread.start();
+		}, "client-lobby-listener");
+		thread.setDaemon(true);
+		thread.start();
+	}
+
+	private void handleStart(final StartGameInfo info) throws Exception {
+		networkManager.setState(2);
+		if (networkManager.getGameLobby() != null) {
+			networkManager.getGameLobby().stop();
+		}
+
+		Config.IS_NETWORK_MODE = true;
+		Config.IS_SERVER = false;
+		Config.GAME_WINNING_TIME = info.getGameTimeMinutes() * 60000L;
+		Config.GAME_SEED = info.getSeed();
+		Config.IS_FULL_REVEAL = info.isFullReveal();
+		Config.IS_CHEAT_ALLOWED = info.isCheatAllowed();
+		Config.DIFFICULTY = info.getDifficulty();
+		Config.AI_SURVIVOR = info.isAiSurvivor();
+		Config.AI_ZOMBIE = info.isAiZombie();
+		PlayerRole role = info.getRoles().get(Config.PLAYER_NAME);
+		Config.PLAYER_ROLE = role == null ? PlayerRole.SURVIVOR : role;
+
+		SwingUtilities.invokeAndWait(() -> {
+			try {
+				if (multiPlayerSettingPanel != null) {
+					multiPlayerSettingPanel.stopChatPanel();
+				}
+				final GameWorld gameWorld = new GameWorld(GameCore.frame,
+						info.getGameMode());
+				gameWorld.setNetworkManager(networkManager);
+				networkManager.setGameWorld(gameWorld);
+				GameCore.frame.setContentPane(gameWorld);
+				GameCore.frame.revalidate();
+				GameCore.frame.repaint();
+				Thread receiver = new Thread(new GameServerCommandReceiver(
+						gameWorld, networkManager, socket),
+						"game-receiver-client");
+				receiver.setDaemon(true);
+				receiver.start();
+				gameWorld.startGame();
+			} catch (Throwable t) {
+				t.printStackTrace();
+			}
+		});
 	}
 }

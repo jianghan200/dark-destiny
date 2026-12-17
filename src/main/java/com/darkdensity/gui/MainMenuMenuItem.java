@@ -21,6 +21,7 @@ import javax.swing.JFrame;
 import javax.swing.JPanel;
 
 import com.darkdensity.setting.Config;
+import com.darkdensity.setting.Constant.GameMode;
 import com.darkdensity.setting.NLS;
 
 class MainMenuMenuItem extends JPanel {
@@ -101,14 +102,9 @@ class MainMenuMenuItem extends JPanel {
 					jFrame.setContentPane(new SoloPanel(jFrame));
 					
 				} else if (jb.equals(coop)) {
-					// enter the solo panel
-					jFrame.setContentPane(new SoloPanel(jFrame));
-					
+					jFrame.setContentPane(new VersusPanel(jFrame, GameMode.COOP));
 				} else if (jb.equals(versus)) {
-					
-					// enter the versus panel
-					jFrame.setContentPane(new VersusPanel(jFrame));
-					
+					jFrame.setContentPane(new VersusPanel(jFrame, GameMode.VERSUS));
 				} else if (jb.equals(options)) {
 					
 					jFrame.setContentPane(new OptionPanel(jFrame));

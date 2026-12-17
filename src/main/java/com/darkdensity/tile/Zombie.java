@@ -100,10 +100,14 @@ public abstract class Zombie extends Sprite {
 			}
 		}
 		if (nearest != null) {
-			tileManager.moveSpriteByAi(this,
-					nearest.getX() + nearest.getTileWidth() / 2,
-					nearest.getY() + nearest.getTileHeight() / 2);
 			setTargetTile(nearest);
+			if (isTouched(nearest)) {
+				tileManager.moveSpriteByAi(this, getX(), getY());
+			} else {
+				tileManager.moveSpriteByAi(this,
+						nearest.getX() + nearest.getTileWidth() / 2,
+						nearest.getY() + nearest.getTileHeight() / 2);
+			}
 		}
 	}
 

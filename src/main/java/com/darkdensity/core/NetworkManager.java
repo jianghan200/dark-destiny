@@ -2,15 +2,17 @@ package com.darkdensity.core;
 
 import java.io.DataOutputStream;
 import java.io.IOException;
-import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
-import java.net.SocketException;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import javax.swing.JFrame;
+import javax.swing.SwingUtilities;
 
 import com.darkdensity.gui.MultiPlayerSettingPanel;
 import com.darkdensity.net.chat.VoiceChatClient;
@@ -20,23 +22,22 @@ import com.darkdensity.net.core.GameClientIO;
 import com.darkdensity.net.core.GameServer;
 import com.darkdensity.net.core.NetConstant;
 import com.darkdensity.net.core.NetUtil;
-import com.darkdensity.net.core.Packet;
 import com.darkdensity.net.lobby.GameLobby;
-import com.darkdensity.net.lobby.GameLobbyClient;
 import com.darkdensity.net.lobby.GameLobbyServer;
 import com.darkdensity.setting.Config;
+import com.darkdensity.setting.Constant.GameMode;
+import com.darkdensity.setting.Constant.PlayerRole;
+
 /**
- * 
-* @ClassName: NetworkManager
-* @Description: Handles all networking activity in multiplayer mode
-* @author Team A1 - Hei Yin Wong
-* @date Mar 27, 2014 10:48:04 PM
+ * Owns the host or client side of multiplayer: lobby membership and roles,
+ * the game socket, and cleanup when leaving a lobby or game.
  */
 public class NetworkManager {
 	private ServerSocket serverSocket;
 	private Socket clientSocket;
-	private ArrayList<String> playerList;
-	private int state;
+	private final ArrayList<String> playerList = new ArrayList<String>();
+	private final LinkedHashMap<String, PlayerRole> playerRoles = new LinkedHashMap<String, PlayerRole>();
+	private volatile int state;
 	private MultiPlayerSettingPanel multiPlayerSettingPanel;
 	private JFrame jFrame;
 	private GameServer gameServer;
@@ -44,211 +45,185 @@ public class NetworkManager {
 	private String serverAddress;
 	private VoiceChatManager voiceChatManager;
 	private GameLobby gameLobby;
+	private final GameMode gameMode;
 
 	public NetworkManager() throws IOException {
-		//Handles the network activity for game host
-		// TODO Auto-generated constructor stub
-		this.playerList = new ArrayList<String>();
+		this(GameMode.VERSUS);
+	}
 
-		//Create a server socket on correct port (this is configurable in NetConst.java)
-		serverSocket = new ServerSocket(NetConstant.GAME_WORLD_PORT);
+	/** Starts hosting a lobby for the requested mode. */
+	public NetworkManager(GameMode mode) throws IOException {
+		this.gameMode = mode;
+		this.jFrame = GameCore.frame;
+		this.state = 1;
+		this.serverSocket = new ServerSocket(NetConstant.GAME_WORLD_PORT);
+		try {
+			this.serverAddress = InetAddress.getLocalHost().getHostAddress();
+		} catch (IOException e) {
+			this.serverAddress = "127.0.0.1";
+		}
 
-		//Store local ip address that will be displayed in game lobby
-		this.serverAddress = InetAddress.getLocalHost().getHostAddress();
-
-		//Create UI for game lobby
-		multiPlayerSettingPanel = new MultiPlayerSettingPanel(GameCore.frame,
-				this);
-
+		this.multiPlayerSettingPanel = new MultiPlayerSettingPanel(
+				GameCore.frame, this);
 		GameCore.frame.setContentPane(multiPlayerSettingPanel);
 
-		//Init and update player list
-		this.addPlayer(Config.PLAYER_NAME);
+		addPlayer(Config.PLAYER_NAME);
 
-		//State = 1 means the game is not started yet and inside game lobby
-		//It will be used in different thread to control if it is alive
-		this.state = 1;
-		
-		//Create GameServer Runnable object to handles server I/O and it's logic 
 		gameServer = new GameServer(this);
-		new Thread(gameServer).start(); // start server
+		Thread serverThread = new Thread(gameServer, "game-server");
+		serverThread.setDaemon(true);
+		serverThread.start();
 
-		
-		//Create a Voice Chat Server 
-		voiceChatManager = new VoiceChatServer();
-		multiPlayerSettingPanel.setVCM(voiceChatManager);
+		try {
+			voiceChatManager = new VoiceChatServer();
+			multiPlayerSettingPanel.setVCM(voiceChatManager);
+		} catch (Throwable t) {
+			if (Config.DEBUGMODE) {
+				t.printStackTrace();
+			}
+		}
 
-		//Create the GameLobbyServer object, this one will listen on GameLobbyRequest like swap team request
 		gameLobby = new GameLobbyServer(this);
-
 	}
 
 	public NetworkManager(String ipaddress) throws Throwable {
-		//Handles client's I/O and logic in multiplayer's mode
-		this.state = 1;
-		this.jFrame = GameCore.frame;
-		this.clientSocket = new Socket();
-		this.serverAddress = ipaddress;
-		//Build the connection to server
-		this.clientSocket
-				.connect(new InetSocketAddress(ipaddress, NetConstant.GAME_WORLD_PORT), 50000); // Throw
-		voiceChatManager = new VoiceChatClient(ipaddress);
-
-		
-		//Handls I/O for client
-		GameClientIO gameClientIO = new GameClientIO(this, this.clientSocket);
-
-		gameClientIO.handleConnection();
-
+		this(ipaddress, GameMode.VERSUS);
 	}
 
-	/**
-	 * 
-	* @Title: getServerSocket 
-	* @Description: get the socket instance
-	* @param @return
-	* @return ServerSocket    
-	* @throws
-	 */
+	/** Connects to a hosted lobby. */
+	public NetworkManager(String ipaddress, GameMode mode) throws Throwable {
+		this.gameMode = mode;
+		this.state = 1;
+		this.jFrame = GameCore.frame;
+		this.serverAddress = ipaddress;
+		this.clientSocket = new Socket();
+		this.clientSocket.connect(
+				new InetSocketAddress(ipaddress, NetConstant.GAME_WORLD_PORT),
+				NetConstant.TIMEOUT);
+		try {
+			voiceChatManager = new VoiceChatClient(ipaddress);
+		} catch (Throwable t) {
+			if (Config.DEBUGMODE) {
+				t.printStackTrace();
+			}
+		}
+		GameClientIO gameClientIO = new GameClientIO(this, clientSocket);
+		gameClientIO.handleConnection();
+	}
+
 	public ServerSocket getServerSocket() {
 		return serverSocket;
 	}
 
-	/**
-	 * 
-	* @Title: addPlayer 
-	* @Description: add one player
-	* @param @param playerName
-	* @return void    
-	* @throws
-	 */
-	public void addPlayer(String playerName) {
-		this.playerList.add(playerName);
-		multiPlayerSettingPanel.updatePlayerList();
+	public boolean isHost() {
+		return serverSocket != null;
 	}
 
-	/**
-	 * 
-	* @Title: getPlayerList 
-	* @Description: get player lsit
-	* @param @return
-	* @return ArrayList<String>    
-	* @throws
-	 */
-	public ArrayList<String> getPlayerList() {
-		return playerList;
+	public GameMode getGameMode() {
+		return gameMode;
 	}
 
-	/**
-	 * 
-	* @Title: getState 
-	* @Description: get state
-	* @param @return
-	* @return int    
-	* @throws
-	 */
+	/** Adds a player, choosing a unique suffix if the name is taken. */
+	public synchronized String addPlayer(String requestedName) {
+		String base = requestedName == null || requestedName.trim().isEmpty()
+				? "Player" : requestedName.trim();
+		String name = base;
+		int suffix = 2;
+		while (playerList.contains(name)) {
+			name = base + " (" + suffix + ")";
+			suffix++;
+		}
+		playerList.add(name);
+		playerRoles.put(name, PlayerRole.SURVIVOR);
+		if (multiPlayerSettingPanel != null) {
+			SwingUtilities.invokeLater(
+					() -> multiPlayerSettingPanel.updatePlayerList());
+		}
+		return name;
+	}
+
+	public synchronized ArrayList<String> getPlayerList() {
+		return new ArrayList<String>(playerList);
+	}
+
+	public synchronized HashMap<String, PlayerRole> getPlayerRolesSnapshot() {
+		return new HashMap<String, PlayerRole>(playerRoles);
+	}
+
+	public synchronized PlayerRole getPlayerRole(String playerName) {
+		PlayerRole role = playerRoles.get(playerName);
+		return role == null ? PlayerRole.SURVIVOR : role;
+	}
+
+	/** Updates the role map. Co-op always forces every human onto survivors. */
+	public synchronized void setPlayerRole(String playerName, PlayerRole role) {
+		if (role == null) {
+			return;
+		}
+		if (gameMode == GameMode.COOP) {
+			role = PlayerRole.SURVIVOR;
+		}
+		if (playerRoles.containsKey(playerName)) {
+			playerRoles.put(playerName, role);
+			if (multiPlayerSettingPanel != null) {
+				SwingUtilities.invokeLater(
+						() -> multiPlayerSettingPanel.updatePlayerList());
+			}
+		}
+	}
+
 	public int getState() {
 		return state;
 	}
 
-	/**
-	 * 
-	* @Title: setState 
-	* @Description: set state
-	* @param @param state
-	* @return void    
-	* @throws
-	 */
 	public void setState(int state) {
 		this.state = state;
 	}
 
-	/**
-	 * 
-	* @Title: setPlayerList 
-	* @Description: set player list
-	* @return void    
-	* @throws
-	 */
-	//Update player list
-	public void setPlayerList(ArrayList<String> playerList) {
-		System.out.println("Set PlayerList size: " + playerList.size());
-		for (String s : playerList) {
-			System.out.println("Player List element: " + s);
+	public synchronized void setPlayerList(ArrayList<String> list) {
+		playerList.clear();
+		for (String name : list) {
+			playerList.add(name);
+			if (!playerRoles.containsKey(name)) {
+				playerRoles.put(name, PlayerRole.SURVIVOR);
+			}
 		}
-		this.playerList = playerList;
 	}
 
-	/**
-	 * 
-	* @Title: startGame 
-	* @Description: start game command
-	* @param @param parent
-	* @param @param gameTime
-	* @return void    
-	* @throws
-	 */
-	
-	//Trigger start game process for a game server, only be used if player is host computer
 	public void startGame(JFrame parent, int gameTime) {
-		// For game server
 		this.gameServer.startGame(parent, gameTime);
-
 	}
 
-	/**
-	 * 
-	* @Title: getGameWorld 
-	* @Description: get the game world instance
-	* @param @return
-	* @return GameWorld    
-	* @throws
-	 */
 	public GameWorld getGameWorld() {
 		return gameWorld;
 	}
 
-	/**
-	 * 
-	* @Title: setGameWorld 
-	* @Description: set the game world
-	* @param @param gameWorld
-	* @return void    
-	* @throws
-	 */
 	public void setGameWorld(GameWorld gameWorld) {
 		this.gameWorld = gameWorld;
 	}
 
-	/**
-	 * 
-	* @Title: getGameServer 
-	* @Description: get the game server
-	* @param @return
-	* @return GameServer    
-	* @throws
-	 */
 	public GameServer getGameServer() {
 		return gameServer;
 	}
 
-	//The method that accept "Package", serialize the object and sent it through socket
-	public void sendNetworkCommand(Object packet) {
+	/** Client-to-host command send. */
+	public synchronized void sendNetworkCommand(Object packet) {
+		if (clientSocket == null || clientSocket.isClosed()) {
+			return;
+		}
 		try {
 			DataOutputStream dataOutputStream = new DataOutputStream(
-					this.clientSocket.getOutputStream());
+					clientSocket.getOutputStream());
 			byte[] gameCommandAry = NetUtil.serialize(packet);
 			dataOutputStream.writeInt(gameCommandAry.length);
 			dataOutputStream.flush();
 			dataOutputStream.write(gameCommandAry);
 			dataOutputStream.flush();
-			System.out.println("Send Command: " + packet.getClass().getName());
-		} catch (SocketException e) {
-			System.out.print("host down");
 		} catch (Exception e) {
-			if(Config.DEBUGMODE){e.printStackTrace();}
+			if (Config.DEBUGMODE) {
+				e.printStackTrace();
+			}
 		}
-
 	}
 
 	public JFrame getFrame() {
@@ -279,6 +254,44 @@ public class NetworkManager {
 			MultiPlayerSettingPanel multiPlayerSettingPanel) {
 		this.multiPlayerSettingPanel = multiPlayerSettingPanel;
 	}
-	
 
+	/** Closes lobby/game connections. Safe to call more than once. */
+	public void close() {
+		state = 0;
+		if (gameLobby != null) {
+			gameLobby.stop();
+		}
+		if (gameServer != null) {
+			gameServer.shutdown();
+		}
+		if (serverSocket != null) {
+			try {
+				serverSocket.close();
+			} catch (IOException e) {
+				if (Config.DEBUGMODE) {
+					e.printStackTrace();
+				}
+			}
+		}
+		if (clientSocket != null) {
+			try {
+				clientSocket.close();
+			} catch (IOException e) {
+				if (Config.DEBUGMODE) {
+					e.printStackTrace();
+				}
+			}
+		}
+		if (voiceChatManager != null) {
+			voiceChatManager.stopReceiveMessage();
+		}
+		if (multiPlayerSettingPanel != null) {
+			multiPlayerSettingPanel.stopChatPanel();
+		}
+	}
+
+	/** Snapshot of the player role map for StartGameInfo. */
+	public Map<String, PlayerRole> getPlayerRoles() {
+		return getPlayerRolesSnapshot();
+	}
 }
