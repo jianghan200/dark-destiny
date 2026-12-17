@@ -28,7 +28,7 @@ import com.darkdensity.setting.Constant.PlayerRole;
  */
 public class MultiPlayerSettingPanel extends AbstractPanel {
 
-	private static final int MAX_ROW = 4;
+	private static final int MAX_ROW = 8;
 	private static final int ROW_TOP = 125;
 	private static final int ROW_HEIGHT = 34;
 

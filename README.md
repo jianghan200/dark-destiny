@@ -1,70 +1,223 @@
-DarkDestiny
-===========
+# Dark Destiny
 
-A RTS game written in Java
+Dark Destiny 是 2014 年伯明翰大学 Team A1 的课程项目：一个用 Java/Swing 编写的 2D 即时战略生存游戏。玩家在冰岛雷克雅未克风格的城市地图上，指挥幸存者采集建筑中的资源、修建路障、抵御丧尸；也可以反过来指挥丧尸消灭幸存者。
 
+原始作者：Bowie、Han、Issa、Seffy（Team A1, University of Birmingham）。
 
-DarkDestiny is a real time strategy game writtem in pure Java without any third-party library except for a JSON parser. 
-The game is finished wthin about 9 weeks by Team A1 of University of Birmingham Team Project Module.
+当前仓库在保留原玩法和美术资源的前提下完成了现代化维护：
 
-Team members:Bowie, Han, Issa, Seffy
+- 构建迁移到 Maven + JDK 17，旧 JSON 库替换为 Gson；
+- 以网格 A* 取代旧的逐单位线程寻路，地图渲染和点击选中修复；
+- 修正战斗伤害方向、胜负判定、计时器、资源与音频生命周期；
+- 重写局域网联机：主机权威模拟、确定性初始状态、角色/AI 分配、同步开局；
+- 补全设置校验、难度、中文/英文/法文/西班牙文界面，并增加自动化测试。
 
-The game is based  on the background that a city is occupied by the horrible zombies and the survivors is trying to fight 
-with zombies.
+更详细的设计见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) 与 [docs/NETWORKING.md](docs/NETWORKING.md)。
 
-The game implements map rendering, sounds, networking, path finding and so on.
+## 游戏概况
 
-Currently, the game can be play in solo mode and operation mode and vesus mode. You can either text to you teammates 
-or talk to them via voice chat.
+- 单张 4864×3840 地图（雷克雅未克插画地图），道路网格为 16×16 像素，约 2.6 万个道路格。
+- 两个阵营：幸存者与丧尸。幸存者靠采集建筑中的食物、木材和铁升级队伍并撑过倒计时；丧尸靠击杀全部幸存者获胜。
+- 三种模式：单人（玩家对电脑）、局域网合作（所有玩家扮演幸存者，丧尸由电脑控制）、局域网对战（玩家可分配阵营，空置阵营由电脑控制）。
+- 支持建筑资源采集、路障建造与强化、AI 对手/队友、局内文字聊天、局域网语音、作弊码、难度和语言选项。
+- 界面固定为 1280×800，资源从工作目录下的 `res/` 读取。
 
-Just download the game and have a look youself.
+## 环境要求
 
+- JDK 17（项目以 `--release 17` 编译）。
+- Maven 3.8 或更高版本。当前固定 Surefire 3.5.6；更高的 Surefire 可能要求 Maven 3.9。
+- 建议 JVM 内存 `-Xmx1024m`。
+- 图形桌面环境。音频是可选的：没有音频设备时游戏仍可运行。
+- 从仓库根目录启动，因为图片、JSON 和音频路径都是相对路径 `res/...`。
 
+## 构建、测试与运行
 
-##How to compile and run the game
-System requirement
-1. Our game run stable under any os with Java 1.6_65  (Mac 10.9 Mavericks default comes with Java 1.6_65)
-2. 1 GB free memory for JVM
+```bash
+# macOS 示例；Linux/Windows 请把 JAVA_HOME 指向 JDK 17
+export JAVA_HOME=$(/usr/libexec/java_home -v 17)
 
+mvn clean test          # 编译并运行全部 JUnit 测试
+mvn package             # 生成 target/darkdestiny.jar（含 Gson 依赖）
+java -Xmx1024m -jar target/darkdestiny.jar
 
-Mac 10.9 Mavericks 10.9.0 or above
-1. Import DarkDensity under /src to your IDE
-     (It is suggested to use MyEclipse or Jetbrains Idea)
+# 或者不打包直接运行
+mvn exec:java
+```
 
-2. Change the JRE environment to Java 1.6_65 as there are some new bugs in 1.7
+- 不要在别的目录启动 jar 或 IDE 配置：资源按工作目录定位。
+- 也可以在 IDE 中运行 `com.darkdensity.main.Main`，但要把工作目录设为仓库根目录并使用 JDK 17。
+- 应用退出方式：主菜单 Exit，或关闭窗口。
 
-3. Allocate at least 1 GB memory to your JVM
-     (i.e.: Add  "`-Xms1024m -Xmx1024m`" to your JVM argument)
+## 基本操作
 
-4. Click “Run” in your IDE, and choose the main class as com.darkdensity.main.Main
-* Make sure that you are using Java 1.6_65 and sufficient memory is allocated to your JVM, If you are running on Java1.7, your screen may keep flashing and the control is not stable. This is a bug in Java 1.7 and old version Java
-Insufficient memory may cause the game crashed.
+| 操作 | 作用 |
+| --- | --- |
+| 鼠标左键单击 / 拖动 | 选择己方单位；拖动可框选多个单位 |
+| 鼠标右键点击地面 | 移动选中单位 |
+| 鼠标右键点击敌方单位、丧尸或建筑 | 移动并攻击/采集目标；攻击建筑即采集资源 |
+| 鼠标右键点击己方路障 | 让选中的幸存者修理/强化路障 |
+| 鼠标靠近窗口边缘 | 平移镜头 |
+| 左侧锤子按钮 | 打开路障菜单，选择小路障或大路障；绿色可放置、红色不可放置或资源不足 |
+| 空格（放置路障时） | 翻转路障的左右方向 |
+| ESC | 取消路障放置、关闭聊天 |
+| Enter | 打开/聚焦聊天输入框；单人模式下也是输入作弊码的入口 |
+| C（联机游戏内长按） | 按住说话 |
+| 大厅 “Hold to Talk” | 按住说话，松开发送 |
 
-For other OS
-It is suggested to run our game under Java 1.6_65 environment. We have done some testing on 1.6_45 , 1.7 and 1.8.  However it is not guaranteed that our game runs stable in these version of Java as there are some bugs in Swing and Graphics for those version and cannot be fixed in code level. 
-After getting Java 1.6_65, follows the instructions with Mac 10.9 Mavericks 10.9.0 or above
+选中单位或建筑时，屏幕下方会显示血量/资源信息。建筑被采集后需要 20–50 秒重新生成资源；资源数量会在建筑上显示。
 
-Game Screenshots:
-##Game lobby
-![Game lobby](https://raw.githubusercontent.com/Han-Jiang/DarkDestiny/master/README/game%20lobby.jpg)   
-##Mutiple palyer panel
-![Game lobby](https://raw.githubusercontent.com/Han-Jiang/DarkDestiny/master/README/MultiPlayer.jpg)  
-##Loading
-![](https://raw.githubusercontent.com/Han-Jiang/DarkDestiny/master/README/loading%202.jpg)
+### 作弊码
 
-##In the game
-![In the game](https://raw.githubusercontent.com/Han-Jiang/DarkDestiny/master/README/In%20the%20game.jpg
- "In the game")
-![](https://raw.githubusercontent.com/Han-Jiang/DarkDestiny/master/README/chatting.jpg)  
-## Zombie Win
-![](https://raw.githubusercontent.com/Han-Jiang/DarkDestiny/master/README/Zombie%20Win.jpg)  
+在聊天框输入（默认只有设置里开启 “Cheat: On” 时有效）：
 
+| 作弊码 | 效果 |
+| --- | --- |
+| `food please` | 己方队伍 +100 食物 |
+| `wood please` | 己方队伍 +100 木材 |
+| `iron please` | 己方队伍 +100 铁 |
+| `never gonna give you up` | 清除地图上当前所有丧尸 |
+| `how do you turn this on` | 切换迷雾显示（若当前启用了全图视野则无效果） |
 
+## 规则与数值
 
-To do:
-Game UI Refine
+### 胜负
 
-2014/07/06 Han Jiang  
+- 幸存者撑到倒计时结束即获胜。
+- 丧尸消灭最后一个幸存者即获胜。
+- 单人模式下玩家可以选择扮演丧尸；此时电脑控制幸存者并尝试采集与攻击，玩家若在倒计时结束前没有清空幸存者则会失败。
 
+### 资源与食物
 
+- 开局幸存者队伍有 2 名幸存者、50 食物、0 木材、0 铁。
+- 每名幸存者每 10 秒消耗 5 食物；食物归零后，每个 10 秒周期损失一名幸存者。
+- 建筑初始资源在 30–49 食物、30–49 木材、20–39 铁、0–2 名新增单位之间随机；采集完成后建筑进入 20–50 秒的重新补给。
+- 幸存者采集：让幸存者攻击建筑，进度从 50 上升到 100 后获得资源，并按建筑资源中的数量生成新的幸存者。
+- 丧尸采集：让丧尸攻击建筑，进度从 50 下降到 0 后获得对应数量的新丧尸，但不获得食物/木材/铁。
+- 被采集后的建筑会清空资源，然后重新随机补给并恢复进度。
 
+### 战斗
+
+- 每次攻击间隔约 333 ms。
+- 目标受到伤害时会按自身 `defense` 百分比减伤，最多减免 80%；每次至少受到 1 点伤害。
+- 丧尸和幸存者的初始属性见 `Config.java`，例如 Survivor1：500 血、40 攻击、50 防御、速度 10；Zombie1：1200 血、70 攻击、40 防御、速度 3。
+- 丧尸 AI 会追击最近的幸存者；若路障把全部道路封死，则转而攻击最近的路障。玩家扮演丧尸时，丧尸不再自动行动。
+- 玩家扮演幸存者时，电脑控制的幸存者会优先自卫，否则采集最近的、仍有资源的建筑；缺粮时优先找有食物的建筑。
+
+### 路障
+
+- 小路障：70 木材、30 铁，最大生命 600，占 8 个道路格。
+- 大路障：150 木材、50 铁，最大生命 1200，占多个道路格。
+- 路障有 5 个外观等级，初始生命为 1 点。幸存者右键修理可提升生命并按阈值升级外观；丧尸攻击会扣除生命。服务器会校验路障放置位置、资源和发送方阵营。
+
+### 难度
+
+| 难度 | 丧尸生成间隔 | 丧尸生命倍率 | 丧尸攻击倍率 |
+| --- | --- | --- | --- |
+| Easy | 10.0 s | 0.8× | 0.8× |
+| Normal | 7.5 s | 1.0× | 1.0× |
+| Hard | 5.5 s | 1.2× | 1.1× |
+| Impossible | 4.0 s | 1.5× | 1.3× |
+
+游戏时间默认为 10 分钟，可在单人设置或联机大厅中设为 1–120 分钟。
+
+## 联机模式
+
+### 菜单流程
+
+- **Solo**：选择自己扮演 Human 还是 Zombie，另一阵营由电脑控制，设置游戏时间/迷雾/作弊/难度后开始。
+- **Coop**：局域网合作。点击 Create Game 作为主机，或填主机 IP 后 Connect。所有玩家都在幸存者阵营，丧尸由主机 AI 控制；只有主机能修改大厅设置。
+- **Versus**：局域网对战。玩家可把自身切换到 Human 或 Zombie；没有任何人类玩家的阵营由电脑控制。只有主机能修改大厅设置。
+
+大厅会实时显示玩家列表、阵营、IP 和设置。玩家名字重复时，主机自动分配 `名字 (2)` 这样的唯一名称并通知客户端。设置（时间、迷雾、作弊、难度）和所有玩家的阵营会在新玩家加入时同步；这些状态与开局配置也会随 StartGameInfo 一起发送，客户端不能改主机设置。
+
+### 联机约定
+
+| 项目 | 值 |
+| --- | --- |
+| 游戏 TCP 端口 | 3000 |
+| 大厅 TCP 端口 | 3002 |
+| 语音 TCP 端口 | 3001 |
+| 文字聊天 | UDP 组播 225.4.3.2:30000 |
+
+- 主机负责世界模拟：AI、丧尸生成、食物消耗、建筑补货、攻击/采集进度、胜负判定和最终清理都在主机上完成；客户端发送玩家意图并接收广播的命令。
+- 开局使用主机生成的随机种子、确定性 UUID、确定性初始资源与地图主连通区域筛选，因此所有节点从完全相同的初始状态开始。主机加载完成后发送 `GameBegin`，客户端等到该信号才开始运行。
+- 因为使用 UDP 组播，聊天要求网络支持组播，通常限同一局域网；语音在无音频设备或端口不可用时自动降级为不可用，不会退出游戏。
+- 联机协议使用 Java 序列化对象，未加密、未认证，只适合受信任的局域网。不要直接暴露到公网。
+- 当前只支持手动输入主机 IP，不含房间发现、NAT 穿透、断线重连或观战。
+
+更完整的消息时序和权威边界见 [docs/NETWORKING.md](docs/NETWORKING.md)。
+
+## 项目结构
+
+```text
+src/main/java/com/darkdensity/
+  main/        应用入口 Main
+  core/        GameCore、GameWorld、TileManager、CommandPool、NetworkManager、FocusManager
+  gui/         主菜单、设置、大厅、游戏内 HUD、地图图层、TilePanel
+  tile/        Tile、Sprite、Survivor、Zombie、Building、Barricade、Animation
+  command/     所有可通过网络广播的命令
+  factory/     CommandFactory（命令构造/序列化/反序列化）
+  maprender/   GridMap、Grid（道路图与阻挡）
+  path/        PathFinder：网格 A*
+  player/      Team、Resource
+  setting/     Config、Constant、NLS 与本地化文件、作弊表
+  sound/       WAV 流式播放、音效缓存与播放
+  net/         大厅、命令接收、聊天、语音
+  util/        ImageLoader
+src/test/java/ JUnit 5 测试
+res/           JSON 数据、图片、音乐和音效（运行时资源）
+docs/          架构与联机设计说明
+```
+
+- 地图道路由 `res/json/road.json` 定义；建筑由 `res/json/buildings.json` 定义；路障占位由 `res/json/smallBarricade.json`、`largeBarricade.json` 定义。
+- 游戏对象与界面之间没有旧版的 `Observable`/逐组件监听；`GameWorld` 使用 Swing Timer 驱动，`TilePanel` 直接根据模型绘制。
+- 资源路径以 `res/` 开头，运行目录错误时会提示找不到资源。
+
+## 测试与验证
+
+仓库中可重复执行的自动化测试：
+
+```bash
+JAVA_HOME=$(/usr/libexec/java_home -v 17) mvn clean test
+```
+
+当前 JUnit 5 测试共 20 个，覆盖：
+
+- 地图资源与道路/路障数据可加载；
+- 网格 A* 寻路、绕开阻挡、非道路终点吸附；
+- 随机道路采样由共享种子确定，并限制在幸存者主连通区域；
+- 战斗伤害方向、防御减伤、致死标记只触发一次；
+- 难度倍率、队伍资源计算、命令队列顺序；
+- 所有语言文件为每个界面字段提供非空文本；
+- 联机开局信息可序列化往返。
+
+本次维护还使用两个本机 JVM 进程做了手工联机验证（不是仓库内的自动化用例）：合作/对战初始状态一致、AI 移动、主机→客户端和客户端→主机移动指令、服务端权威伤害与血量同步、客户端角色切换、大厅设置与阵营同步、重名自动改名、大厅与局内聊天、正常结算后的 Return to Menu、主机中途退出使客户端回到主菜单、主机在大厅退出使客户端回到主菜单。单机侧验证了计时结束胜利、路障放置与资源校验、作弊码和设置校验。
+
+语音采集/播放没有在真实的耳麦和跨机器环境中验证；代码会对不可用的音频设备安全降级。
+
+## 已知限制
+
+- 仅支持局域网/手动 IP，无 NAT 穿透、房间发现、重连、观战或公网服务器。
+- 使用 Java 序列化且未加密；默认信任局域网。服务端校验了路障放置与开局角色，但不是所有玩家意图都有反作弊校验。
+- 不支持存档、设置持久化、地图选择或地图编辑器；只有一张地图。
+- 大厅最多显示 8 行玩家；超过 8 人的名单不会全部显示（服务端未硬性拒绝更多连接）。
+- 聊天依赖 UDP 组播；跨网段或禁用组播的网络不可用。
+- 语音为 8 kHz 单声道 8-bit，仅适合作为辅助功能；没有真实设备时会禁用。
+- 界面固定 1280×800，不随屏幕缩放；未提供手柄/键盘快捷键重绑定。
+- 远程客户端不会播放完整的攻击动画和所有音效；游戏状态以主机为准。
+- 音频使用 Java Sound，在无音频驱动或独占设备的机器上可能无声，但不会影响游戏逻辑。
+
+## 历史截图（2014 原版）
+
+以下是原始项目 README 中的截图，保留用于展示历史外观；当前界面已经做了多处修正。
+
+![游戏大厅](<README/game lobby.jpg>)
+![多人设置](<README/MultiPlayer.jpg>)
+![加载界面](<README/loading 2.jpg>)
+![游戏画面](<README/In the game.jpg>)
+![聊天](<README/chatting.jpg>)
+![丧尸胜利](<README/Zombie Win.jpg>)
+
+## 备注
+
+原始项目完成于 2014 年，最后由 Han Jiang 于 2014/07/06 整理 README。当前仓库的 Maven/JDK 17 现代化维护、联机重写和 UI/规则修复是在保留原有美术、地图、音乐和作者信息的基础上进行的。本项目仓库中未发现原始许可证文件；如要再分发，请先确认原作者授权。
