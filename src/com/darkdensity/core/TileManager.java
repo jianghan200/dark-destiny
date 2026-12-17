@@ -95,10 +95,13 @@ public class TileManager extends Observable {
 		if (state == TileManagerState.INIT_SPRITE_BUILDING) {
 			initSprite();
 			initBuilding();
+			state=TileManagerState.INIT_BUILDING;
+
 		} else if (state == TileManagerState.INIT_BUILDING) {
 			initBuildingResource();
+			state=TileManagerState.READY;
 		}
-		nextState();
+
 	}
 
 	/**
@@ -702,15 +705,5 @@ public class TileManager extends Observable {
 		this.state = state;
 	}
 	
-	/**
-	 * 
-	* @Title: nextState 
-	* @Description: change the state into next stage
-	* @param 
-	* @return void    
-	* @throws
-	 */
-	private void nextState(){
-		state = TileManagerState.values()[state.ordinal() + 1];
-	}
+
 }
