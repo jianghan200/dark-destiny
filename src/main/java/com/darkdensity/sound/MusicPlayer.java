@@ -7,136 +7,113 @@ import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.DataLine;
-import javax.sound.sampled.LineUnavailableException;
 import javax.sound.sampled.SourceDataLine;
 
 import com.darkdensity.setting.Config;
 
 /**
- * 
-* @ClassName: MusicPlayer
-* @Description: Music Player can play sound but support pause and play function
-* @author Team A1
-* @date Mar 28, 2014 6:37:22 AM
+ * Streams a WAV file to the audio output. Each instance owns its playback
+ * state, supports stop/pause, optional looping, and exits quietly when no
+ * audio device is available.
  */
 public class MusicPlayer extends Thread {
 
-	public static int STATUS;
-
 	public static final int PAUSED = 1;
-	public static final int STOPED = 2;
+	public static final int STOPPED = 2;
 	public static final int PLAYING = 3;
 
-	private String filename;
+	private final String filename;
+	private final boolean loop;
+	private volatile int status = PLAYING;
 
-	private static boolean isLoop = false;
+	private static final int BUFFER_SIZE = 65536;
 
-	private final int EXTERNAL_BUFFER_SIZE = 524288; // 128Kb
-
-	/**
-	 * 
-	* <p>Title: </p>
-	* <p>Description: </p> init a MusicPlayer with a wav file
-	* @param wavfile
-	 */
 	public MusicPlayer(String wavfile) {
-		STATUS = PLAYING;
-		
-		filename = wavfile;
+		this(wavfile, false);
 	}
 
-	/**
-	 * 
-	* <p>Title: </p>
-	* <p>Description: </p>init a MusicPlayer with a wav file
-	* @param wavfile
-	* @param isLoop
-	 */
-	public MusicPlayer(String wavfile, boolean isLoop) {
-		STATUS = PLAYING;
-		
-		filename = wavfile;
-		this.isLoop = isLoop;
+	public MusicPlayer(String wavfile, boolean loop) {
+		super("music-" + new File(wavfile).getName());
+		setDaemon(true);
+		this.filename = wavfile;
+		this.loop = loop;
 	}
 
 	public void setMusicStop() {
-		STATUS = STOPED;
+		status = STOPPED;
 	}
 
 	public void setMusicPause() {
-		STATUS = PAUSED;
+		status = PAUSED;
 	}
 
 	public void setMusicPlay() {
-		STATUS = PLAYING;
+		status = PLAYING;
 	}
-	
-	/**
-	 * Play the music
-	 */
+
+	public int getStatus() {
+		return status;
+	}
+
+	@Override
 	public void run() {
-		// Get the target file
 		File soundFile = new File(filename);
-		if (!soundFile.exists()) {
-			// Show error message if file not found
-			System.err.println("Wave file not found: " + filename);
+		if (!soundFile.isFile()) {
+			System.err.println("Music file not found: " + filename);
 			return;
 		}
-		// Init a AudioInputStream for reading music file
-		AudioInputStream audioInputStream = null;
+		SourceDataLine line = null;
 		try {
-
-			audioInputStream = AudioSystem.getAudioInputStream(soundFile);
-		} catch (Throwable t) {
-			// Do nothing when error
-		}
-
-		// Identify the music file format
-		AudioFormat format = audioInputStream.getFormat();
-		SourceDataLine auline = null;
-		DataLine.Info info = new DataLine.Info(SourceDataLine.class, format);
-
-		try {
-			// Try to get music file content
-			auline = (SourceDataLine) AudioSystem.getLine(info);
-			auline.open(format);
-		} catch (LineUnavailableException e) {
-			if (Config.DEBUGMODE) {
-				e.printStackTrace();
+			AudioFormat format;
+			try (AudioInputStream probe = AudioSystem
+					.getAudioInputStream(soundFile)) {
+				format = probe.getFormat();
 			}
-			return;
-		} catch (Exception e) {
-			if (Config.DEBUGMODE) {
-				e.printStackTrace();
-			}
-			return;
-		}
-
-		auline.start();
-
-		int nBytesRead = 0;
-		byte[] abData = new byte[EXTERNAL_BUFFER_SIZE];
-
-		try {
-			while (nBytesRead != -1 && STATUS != STOPED) {
-				// Play music
-				if (STATUS == PLAYING) {
-					nBytesRead = audioInputStream
-							.read(abData, 0, abData.length);
-					if (nBytesRead >= 0)
-						auline.write(abData, 0, nBytesRead);
+			DataLine.Info info = new DataLine.Info(SourceDataLine.class,
+					format);
+			line = (SourceDataLine) AudioSystem.getLine(info);
+			line.open(format, BUFFER_SIZE);
+			line.start();
+			byte[] buffer = new byte[BUFFER_SIZE];
+			while (status != STOPPED) {
+				try (AudioInputStream input = AudioSystem
+						.getAudioInputStream(soundFile)) {
+					int read;
+					while (status != STOPPED) {
+						if (status == PAUSED) {
+							Thread.sleep(20);
+							continue;
+						}
+						read = input.read(buffer, 0, buffer.length);
+						if (read == -1) {
+							break;
+						}
+						while (status == PAUSED) {
+							Thread.sleep(20);
+						}
+						if (status == STOPPED) {
+							break;
+						}
+						line.write(buffer, 0, read);
+					}
+				}
+				if (!loop) {
+					break;
 				}
 			}
-		} catch (IOException e) {
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		} catch (Exception e) {
 			if (Config.DEBUGMODE) {
-				e.printStackTrace();
+				System.err.println("Music playback unavailable: "
+						+ e.getMessage());
 			}
-			return;
 		} finally {
-			// Close io
-			auline.drain();
-			auline.close();
+			if (line != null) {
+				line.drain();
+				line.stop();
+				line.close();
+			}
 		}
-
 	}
 }

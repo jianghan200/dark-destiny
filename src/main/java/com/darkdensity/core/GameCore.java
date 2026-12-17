@@ -96,7 +96,7 @@ public final class GameCore {
 		frame.setContentPane(mainMenu);
 		frame.revalidate();
 		frame.repaint();
-		mu = new MusicPlayer(Config.BACKGROUND_MUSIC_PATH);
+		mu = new MusicPlayer(Config.BACKGROUND_MUSIC_PATH, true);
 		mu.start();
 		if (frame.isVisible()) {
 			frame.requestFocusInWindow();

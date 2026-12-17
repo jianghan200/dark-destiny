@@ -1,75 +1,72 @@
 package com.darkdensity.sound;
 
-import java.io.DataInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 
 import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
-import javax.sound.sampled.UnsupportedAudioFileException;
 
 import com.darkdensity.setting.Config;
 
 /**
- * The Sound class use for contain a sound's sample byte array
+ * Loads and holds the decoded sample bytes of a sound effect. If the file is
+ * missing or cannot be decoded the sound is marked invalid instead of failing
+ * the caller.
  */
 public class Sound {
 
-	// the sound' sample byte array
-	private AudioFormat format;
-	private byte[] samples;
+	private final AudioFormat format;
+	private final byte[] samples;
+	private final boolean valid;
 
-	// a pointer points to the sample
 	public Sound(String fileName) {
-
-		try {
-			AudioInputStream audioInputStream = AudioSystem
-					.getAudioInputStream(new File(fileName));
-			this.format = audioInputStream.getFormat();
-			this.samples = getSamples(audioInputStream);
-
-		} catch (UnsupportedAudioFileException e) {
+		AudioFormat loadedFormat = null;
+		byte[] loadedSamples = new byte[0];
+		boolean loaded = false;
+		File file = new File(fileName);
+		if (!file.isFile()) {
 			if (Config.DEBUGMODE) {
-				e.printStackTrace();
+				System.err.println("Sound file not found: " + fileName);
 			}
-		} catch (IOException e) {
-			if (Config.DEBUGMODE) {
-				e.printStackTrace();
+		} else {
+			try (AudioInputStream stream = AudioSystem
+					.getAudioInputStream(file)) {
+				loadedFormat = stream.getFormat();
+				loadedSamples = readAll(stream);
+				loaded = loadedFormat != null && loadedSamples.length > 0;
+			} catch (Exception e) {
+				if (Config.DEBUGMODE) {
+					e.printStackTrace();
+				}
 			}
 		}
+		this.format = loadedFormat;
+		this.samples = loadedSamples;
+		this.valid = loaded;
 	}
 
-	// get the sound sample
+	private static byte[] readAll(InputStream input) throws IOException {
+		ByteArrayOutputStream output = new ByteArrayOutputStream();
+		byte[] buffer = new byte[8192];
+		int read;
+		while ((read = input.read(buffer)) != -1) {
+			output.write(buffer, 0, read);
+		}
+		return output.toByteArray();
+	}
+
 	public byte[] getSamples() {
 		return samples;
 	}
 
-	// get the sound format
 	public AudioFormat getFormat() {
 		return format;
 	}
 
-	/**
-	 * Gets the samples from an AudioInputStream as an array of bytes.
-	 */
-	private byte[] getSamples(AudioInputStream audioStream) {
-		// get the number of bytes to read
-		int length = (int) (audioStream.getFrameLength() * format
-				.getFrameSize());
-
-		// read the entire stream
-		byte[] samples = new byte[length];
-		DataInputStream is = new DataInputStream(audioStream);
-
-		try {
-			is.readFully(samples);
-		} catch (IOException ex) {
-			ex.printStackTrace();
-		}
-
-		// return the samples
-		return samples;
+	public boolean isValid() {
+		return valid;
 	}
-
 }
