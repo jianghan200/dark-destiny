@@ -374,9 +374,17 @@ public abstract class Sprite extends Tile {
 	public void progressUpdate(int n) {
 		// A survivor attacking passes a positive value, a zombie attacking a
 		// negative one. Both represent damage to the target, so orient the
-		// value by the target's own role.
-		int damage = (role == PlayerRole.SURVIVOR) ? n : -n;
-		updateHealth(damage);
+		// value by the target's own role. Defense is a percentage reduction
+		// capped at 80% so every hit still does at least some damage.
+		int directed = (role == PlayerRole.SURVIVOR) ? n : -n;
+		if (directed < 0) {
+			double reduction = Math.min(0.8, Math.max(0, defense) / 100.0);
+			int reduced = (int) Math.max(1,
+					Math.round(-directed * (1.0 - reduction)));
+			updateHealth(-reduced);
+		} else {
+			updateHealth(directed);
+		}
 	}
 
 	@Override

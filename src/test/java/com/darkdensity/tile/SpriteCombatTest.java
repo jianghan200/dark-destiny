@@ -62,6 +62,22 @@ class SpriteCombatTest {
     }
 
     @Test
+    void defenseReducesIncomingDamage() throws Exception {
+        TestSprite survivor = new TestSprite(PlayerRole.SURVIVOR);
+        survivor.defense = 50;
+        survivor.progressUpdate(-70);
+        assertEquals(65, survivor.getHealth());
+    }
+
+    @Test
+    void defenseReductionIsCappedAtEightyPercent() throws Exception {
+        TestSprite survivor = new TestSprite(PlayerRole.SURVIVOR);
+        survivor.defense = 500;
+        survivor.progressUpdate(-100);
+        assertEquals(80, survivor.getHealth());
+    }
+
+    @Test
     void healingCannotExceedMaximum() throws Exception {
         TestSprite zombie = new TestSprite(PlayerRole.ZOMBIE);
         zombie.progressUpdate(-500);
