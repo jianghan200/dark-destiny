@@ -6,7 +6,7 @@ Dark Destiny 是 2014 年伯明翰大学 Team A1 的课程项目：一个用 Jav
 
 当前仓库在保留原玩法和美术资源的前提下完成了现代化维护：
 
-- 构建迁移到 Maven + JDK 17，旧 JSON 库替换为 Gson；
+- 构建迁移到 Maven + JDK 17（运行时兼容 Java 8），旧 JSON 库替换为 Gson；
 - 以网格 A* 取代旧的逐单位线程寻路，地图渲染和点击选中修复；
 - 修正战斗伤害方向、胜负判定、计时器、资源与音频生命周期；
 - 重写局域网联机：主机权威模拟、确定性初始状态、角色/AI 分配、同步开局；
@@ -25,7 +25,8 @@ Dark Destiny 是 2014 年伯明翰大学 Team A1 的课程项目：一个用 Jav
 
 ## 环境要求
 
-- JDK 17（项目以 `--release 17` 编译）。
+- **运行 jar**：Java 8 或更高版本即可（推荐 Java 17+）。jar 的主体以 Java 8 字节码生成，因此系统默认 Java 是 8 时，双击或用 `java -jar` 也能启动。
+- **构建与测试**：需要 JDK 17。测试使用 JUnit Jupiter 6，需要 Java 17；Maven 从 JDK 17 编译。
 - Maven 3.8 或更高版本。当前固定 Surefire 3.5.6；更高的 Surefire 可能要求 Maven 3.9。
 - 建议 JVM 内存 `-Xmx1024m`。
 - 图形桌面环境。音频是可选的：没有音频设备时游戏仍可运行。
@@ -48,6 +49,7 @@ mvn exec:java
 - 如果把 jar 复制到仓库之外，请同时把整个 `res/` 目录放在 jar 同级目录或其上级目录；否则启动时会弹窗提示找不到资源。
 - 也可以在 IDE 中运行 `com.darkdensity.main.Main`；为稳妥起见，建议仍把工作目录设为仓库根目录并使用 JDK 17。
 - 应用退出方式：主菜单 Exit，或关闭窗口。
+- macOS 双击 jar 时由系统 JavaLauncher 决定使用哪个 Java；本项目的运行字节码兼容 Java 8，所以默认 Java 8 也能启动。如果之前失败过的 JavaLauncher 窗口还开着，先关闭它再双击新 jar。
 
 ## 基本操作
 
@@ -184,7 +186,7 @@ src/main/java/com/darkdensity/
   sound/       WAV 流式播放、音效缓存与播放
   net/         大厅、命令接收、聊天、语音
   util/        ImageLoader、ResourcePaths
-src/test/java/ JUnit 5 测试
+src/test/java/ JUnit Jupiter 测试
 res/           JSON 数据、图片、音乐和音效（运行时资源）
 docs/          架构与联机设计说明
 ```
@@ -201,7 +203,7 @@ docs/          架构与联机设计说明
 JAVA_HOME=$(/usr/libexec/java_home -v 17) mvn clean test
 ```
 
-当前 JUnit 5 测试共 23 个，覆盖：
+当前 JUnit Jupiter 测试共 23 个，覆盖：
 
 - 地图资源与道路/路障数据可加载；
 - 网格 A* 寻路、绕开阻挡、非道路终点吸附；
@@ -252,4 +254,4 @@ JAVA_HOME=$(/usr/libexec/java_home -v 17) mvn clean test
 
 ## 备注
 
-原始项目完成于 2014 年，最后由 Han Jiang 于 2014/07/06 整理 README。当前仓库的 Maven/JDK 17 现代化维护、联机重写和 UI/规则修复是在保留原有美术、地图、音乐和作者信息的基础上进行的。本项目仓库中未发现原始许可证文件；如要再分发，请先确认原作者授权。
+原始项目完成于 2014 年，最后由 Han Jiang 于 2014/07/06 整理 README。当前仓库的 Maven/JDK 17 构建（运行时兼容 Java 8）现代化维护、联机重写和 UI/规则修复是在保留原有美术、地图、音乐和作者信息的基础上进行的。本项目仓库中未发现原始许可证文件；如要再分发，请先确认原作者授权。

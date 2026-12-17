@@ -1,6 +1,6 @@
 # 架构说明
 
-本文档描述 Dark Destiny 在 2026 年维护后的运行结构。游戏使用 Java 17 和 Swing，没有游戏引擎依赖；外部库只有 Gson（读取地图/建筑 JSON）和测试用的 JUnit 5。
+本文档描述 Dark Destiny 在 2026 年维护后的运行结构。游戏构建使用 JDK 17，运行字节码兼容 Java 8，界面基于 Swing，不依赖游戏引擎；外部库只有 Gson（读取地图/建筑 JSON）和测试用的 JUnit Jupiter 6。
 
 ## 启动与主循环
 

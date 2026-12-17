@@ -6,6 +6,9 @@ import java.awt.Graphics2D;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.Set;
 
 import javax.swing.JPanel;
@@ -16,10 +19,11 @@ import com.darkdensity.setting.Constant;
 import com.darkdensity.setting.Constant.PlayerRole;
 
 public class Building extends Tile {
-	private static final Set<String> SAFE_HOUSE_NAMES = Set.of(
-			"building_5", "building_8", "building_11", "building_14",
-			"building_21", "building_22", "building_32", "building_41",
-			"building_47", "building_54");
+	private static final Set<String> SAFE_HOUSE_NAMES = Collections.unmodifiableSet(
+			new HashSet<>(Arrays.asList("building_5", "building_8",
+					"building_11", "building_14", "building_21",
+					"building_22", "building_32", "building_41",
+					"building_47", "building_54")));
 
 	private String buildingName;
 	private boolean safeHouse;
