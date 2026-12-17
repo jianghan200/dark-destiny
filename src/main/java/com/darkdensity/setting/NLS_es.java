@@ -41,6 +41,8 @@ public class NLS_es extends NLS {
 		revealTip = "Muestra todo el mapa sin niebla de guerra ni oscuridad. Gratis en todos los modos.";
 		controlsHint = "Clic izquierdo: seleccionar. Clic derecho: mover, atacar a un zombi o saquear un edificio. Selecciona un edificio para ver sus recursos.";
 		controlsHintZombie = "Clic izquierdo: seleccionar. Clic derecho: mover, atacar a supervivientes o atacar un edificio para crear zombis.";
+		shelterHint = "Las casas marcadas en azul son refugios: clic derecho con supervivientes para esconderlos.";
+		safeHouseInfo = "Refugio<br>Oculto de los zombis";
 		cheatlbl = "Trampa";
 		onlbl = "Sí";
 		difficultylbl = "Dificultad";

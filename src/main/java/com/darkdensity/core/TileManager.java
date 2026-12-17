@@ -129,7 +129,7 @@ public class TileManager {
 				deterministicId("survivor-1"));
 		createSpriteWithId("Survivor2", 220 * 16, 106 * 16,
 				deterministicId("survivor-2"));
-		for (int i = 0; i < 10; i++) {
+		for (int i = 0; i < Config.INITIAL_ZOMBIE_COUNT; i++) {
 			Point tmpPoint = GridMapManager.gridMap
 					.getRandomPoint(initRandom);
 			createSpriteWithId("Zombie1", tmpPoint.x * 16, tmpPoint.y * 16,
@@ -607,6 +607,9 @@ public class TileManager {
 				buildings.values());
 		ordered.sort(Comparator.comparing(b -> b.getUUID().toString()));
 		for (Building building : ordered) {
+			if (building.isSafeHouse()) {
+				continue;
+			}
 			commandFactory.setFocusID(building.getUUID());
 			int food = 30 + resourceRandom.nextInt(20);
 			int wood = 30 + resourceRandom.nextInt(20);
@@ -626,6 +629,10 @@ public class TileManager {
 	* @throws
 	 */
 	public void generateBuildingResource(UUID uuid) {
+		Building building = buildings.get(uuid);
+		if (building == null || building.isSafeHouse()) {
+			return;
+		}
 		commandFactory.setFocusID(uuid);
 		int food = (int) (30 + Math.random() * 20);
 		int wood = (int) (30 + Math.random() * 20);

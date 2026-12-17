@@ -41,6 +41,8 @@ public class NLS_zh extends NLS {
 		revealTip = "顯示整張地圖，沒有迷霧與黑夜。所有模式免費使用。";
 		controlsHint = "左鍵選擇單位；右鍵地面移動、右鍵喪屍攻擊、右鍵建築採集。左鍵點選建築可查看其資源。";
 		controlsHintZombie = "左鍵選擇單位；右鍵移動、攻擊人類，或攻擊建築以產生更多喪屍。";
+		shelterHint = "藍色房子標記是安全屋：選中倖存者後右鍵可隱蔽，喪屍不會發現。";
+		safeHouseInfo = "安全屋<br>喪屍不會發現";
 		cheatlbl = "作弊";
 		onlbl = "開啟";
 		difficultylbl = "難度";

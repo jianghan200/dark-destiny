@@ -69,6 +69,7 @@
 `Sprite.update()` 只有在 `Config.IS_SERVER` 时才会调用 `TileManager.updateTileProgress()`。主机和客户端都会执行 `UpdateProgressCommand`，但该命令只由主机产生并广播，因此：
 
 - 攻击/采集伤害由主机计算一次；
+- 僵尸 AI 的探测/放弃目标只在主机决定；客户端通过广播的 `MoveCommand` 跟随，隐藏幸存者的目标清除也在各节点按相同的隐藏条件执行；
 - 不会出现“两个玩家同时控制同一队单位导致双倍伤害”；
 - `Building.progressUpdate()` 到达满值/零时，只有主机调用 `ScavengeSupplies()`；
 - 主机的 `Tile.destroyTile()` 才会生成 `DestroyTileCommand`，客户端等待主机广播；

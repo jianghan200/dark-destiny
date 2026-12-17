@@ -31,6 +31,7 @@ public class InfoPanel extends AbstractPanel {
 	private Tile focusingTile = null;
 	private JLabel iconJLabel, firstIcon, thirdIcon, secondIcon, forthIcon,
 			firstLabel, thirdLabel, secondLabel, forthLabel;
+	private JLabel safeHouseLabel;
 	private Rectangle progressBar;
 	private int progressBarWidth = 188;
 	
@@ -116,6 +117,16 @@ public class InfoPanel extends AbstractPanel {
 		
 		//blood bar for the tile
 		progressBar = new Rectangle(35, 137, 0, 0);
+
+		safeHouseLabel = new JLabel();
+		safeHouseLabel.setLocation(226, 18);
+		safeHouseLabel.setSize(128, 96);
+		safeHouseLabel.setForeground(Color.WHITE);
+		safeHouseLabel.setFont(new java.awt.Font(java.awt.Font.SANS_SERIF,
+				java.awt.Font.PLAIN, 12));
+		safeHouseLabel.setVerticalAlignment(javax.swing.SwingConstants.TOP);
+		safeHouseLabel.setVisible(false);
+		add(safeHouseLabel);
 	}
 
 	/**
@@ -139,7 +150,14 @@ public class InfoPanel extends AbstractPanel {
 			//show the progress bar or the blood bar
 			updateText();
 			if (focusingTile instanceof Building) {
-				progressBar.setSize(progressBarWidth * ((Building) focusingTile).getProgress() / ((Building) focusingTile).getProgressMaximum() , 5);
+				Building building = (Building) focusingTile;
+				if (building.isSafeHouse()) {
+					progressBar.setSize(0, 5);
+				} else {
+					progressBar.setSize(progressBarWidth
+							* building.getProgress()
+							/ building.getProgressMaximum(), 5);
+				}
 			} else {
 				progressBar.setSize(progressBarWidth * focusingTile.getHealth() / focusingTile.getMaxHealth(), 5);
 			}
@@ -160,11 +178,21 @@ public class InfoPanel extends AbstractPanel {
 		this.focusingTile = focusingTile;
 		if (focusingTile == null) {
 			//only show when there is a focusing tile
+			safeHouseLabel.setVisible(false);
+			setStatRowsVisible(true);
 			this.setVisible(false);
 		} else {
 			this.setVisible(true);
-			//show resources information when it is building
-			if (focusingTile instanceof Building) {
+			boolean safeHouse = focusingTile instanceof Building
+					&& ((Building) focusingTile).isSafeHouse();
+			safeHouseLabel.setVisible(safeHouse);
+			setStatRowsVisible(!safeHouse);
+			if (safeHouse) {
+				safeHouseLabel.setText("<html>"
+						+ com.darkdensity.setting.NLS.getInstance().safeHouseInfo
+						+ "</html>");
+			} else if (focusingTile instanceof Building) {
+				//show resources information when it is building
 				firstIcon.setIcon(new ImageIcon(ImageLoader
 						.loadImage(Config.ICON_FOOD)));
 				thirdIcon.setIcon(new ImageIcon(ImageLoader
@@ -188,10 +216,22 @@ public class InfoPanel extends AbstractPanel {
 			updateText();
 		}
 	}
+
+	private void setStatRowsVisible(boolean visible) {
+		JLabel[] rows = { firstIcon, secondIcon, thirdIcon, forthIcon,
+				firstLabel, secondLabel, thirdLabel, forthLabel };
+		for (JLabel row : rows) {
+			row.setVisible(visible);
+		}
+	}
 	
 	private void updateText(){
 		//update the building resources information
 			if (focusingTile instanceof Building) {
+				if (((Building) focusingTile).isSafeHouse()) {
+					progressBar.setSize(0, 5);
+					return;
+				}
 				Resource r = ((Building) focusingTile).getResource();
 				
 				//when the building has no resource

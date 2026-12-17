@@ -91,42 +91,55 @@ public abstract class Zombie extends Sprite {
 	}
 
 	private void retarget() {
+		long aggro = (long) Config.ZOMBIE_AGGRO_RANGE
+				* Config.ZOMBIE_AGGRO_RANGE;
+		long leash = (long) Config.ZOMBIE_LEASH_RANGE
+				* Config.ZOMBIE_LEASH_RANGE;
 		Survivor nearest = null;
 		long best = Long.MAX_VALUE;
 		for (Survivor survivor : tileManager.getAliveSurvivors()) {
+			if (survivor.isConcealed()) {
+				continue;
+			}
 			long dx = (long) survivor.getX() - getX();
 			long dy = (long) survivor.getY() - getY();
 			long distance = dx * dx + dy * dy;
-			if (distance < best) {
+			long range = survivor == targetTile ? leash : aggro;
+			if (distance <= range && distance < best) {
 				best = distance;
 				nearest = survivor;
 			}
 		}
-		if (nearest != null) {
-			int targetX = nearest.getX() + nearest.getTileWidth() / 2;
-			int targetY = nearest.getY() + nearest.getTileHeight() / 2;
-			if (PathFinder.findPath(getX(), getY(), targetX, targetY)
-					.isEmpty()) {
-				// Barricades cut the road network; chew through the nearest
-				// one instead of freezing forever.
-				Barricade barrier = findNearestBarricade();
-				if (barrier != null) {
-					setTargetTile(barrier);
-					tileManager.moveSpriteByAi(this,
-							barrier.getX() + barrier.getTileWidth() / 2,
-							barrier.getY() + barrier.getTileHeight() / 2,
-							barrier.getUUID());
-					return;
-				}
+		if (nearest == null) {
+			if (targetTile != null) {
+				setTargetTile(null);
+				stop();
 			}
-			setTargetTile(nearest);
-			if (isTouched(nearest)) {
-				tileManager.moveSpriteByAi(this, getX(), getY(),
-						nearest.getUUID());
-			} else {
-				tileManager.moveSpriteByAi(this, targetX, targetY,
-						nearest.getUUID());
+			return;
+		}
+		int targetX = nearest.getX() + nearest.getTileWidth() / 2;
+		int targetY = nearest.getY() + nearest.getTileHeight() / 2;
+		if (PathFinder.findPath(getX(), getY(), targetX, targetY)
+				.isEmpty()) {
+			// Barricades cut the road network; chew through the nearest
+			// one instead of freezing forever.
+			Barricade barrier = findNearestBarricade();
+			if (barrier != null) {
+				setTargetTile(barrier);
+				tileManager.moveSpriteByAi(this,
+						barrier.getX() + barrier.getTileWidth() / 2,
+						barrier.getY() + barrier.getTileHeight() / 2,
+						barrier.getUUID());
+				return;
 			}
+		}
+		setTargetTile(nearest);
+		if (isTouched(nearest)) {
+			tileManager.moveSpriteByAi(this, getX(), getY(),
+					nearest.getUUID());
+		} else {
+			tileManager.moveSpriteByAi(this, targetX, targetY,
+					nearest.getUUID());
 		}
 	}
 

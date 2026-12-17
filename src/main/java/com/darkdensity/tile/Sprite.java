@@ -175,6 +175,24 @@ public abstract class Sprite extends Tile {
 				stop();
 				return;
 			}
+			if (targetTile instanceof Survivor
+					&& ((Survivor) targetTile).isConcealed()) {
+				targetTile = null;
+				stop();
+				return;
+			}
+			if (targetTile instanceof Building
+					&& ((Building) targetTile).isSafeHouse()) {
+				if (this instanceof Survivor
+						&& ((Survivor) this).isConcealed()) {
+					stop();
+					return;
+				}
+				if (isTouched(targetTile)) {
+					stop();
+					return;
+				}
+			}
 			if (isTouched(targetTile)) {
 				stop();
 				timerCounter += elapsedTime;

@@ -17,7 +17,11 @@ public class Config {
 
 	// Game Settings
 	public static long GAME_WINNING_TIME = 10 * 60000;
-	public static final long ZOMBIE_GENERATION_TIME = 7500; // 7.5s
+	public static final long ZOMBIE_GENERATION_TIME = 15000; // 15s
+	public static final int INITIAL_ZOMBIE_COUNT = 5;
+	public static final int MAX_ZOMBIES = 20;
+	public static final int ZOMBIE_AGGRO_RANGE = 900;
+	public static final int ZOMBIE_LEASH_RANGE = 1300;
 	public static final long CONSUME_FOOD_TIMER = 10000; // 10s
 	public static Difficulty DIFFICULTY = Difficulty.NORMAL;
 
@@ -49,9 +53,9 @@ public class Config {
 	public static final int SURVIVOR2_SPEED = 9;
 	public static final int ZOMBIE1_SPEED = 3;
 
-	public static final int SURVIVOR1_ATTACK = 40;
-	public static final int SURVIVOR2_ATTACK = 30;
-	public static final int ZOMBIE1_ATTACK = 70;
+	public static final int SURVIVOR1_ATTACK = 90;
+	public static final int SURVIVOR2_ATTACK = 80;
+	public static final int ZOMBIE1_ATTACK = 50;
 
 	public static final int SURVIVOR1_REVEAL = 300;
 	public static final int SURVIVOR2_REVEAL = 200;
@@ -188,11 +192,11 @@ public class Config {
 	public static long getZombieGenerationInterval() {
 		switch (DIFFICULTY) {
 		case EASY:
-			return 10000L;
+			return 20000L;
 		case HARD:
-			return 5500L;
+			return 10000L;
 		case IMPOSSIBLE:
-			return 4000L;
+			return 7000L;
 		case NORMAL:
 		default:
 			return ZOMBIE_GENERATION_TIME;

@@ -17,6 +17,7 @@ public abstract class Survivor extends Sprite {
 
 	private static final long AI_RETARGET_INTERVAL = 800;
 	private static final int AI_DEFEND_RANGE = 600;
+	private static final long SAFE_HOUSE_ARRIVAL_MARGIN = 64;
 
 	private long aiTimer;
 
@@ -26,6 +27,33 @@ public abstract class Survivor extends Sprite {
 		this.reveal = 800;
 		this.sound = new Sound(Config.VOICE_HUMAN_SELECTED);
 		this.sound_die_path = Config.VOICE_DIE;
+	}
+
+	/**
+	 * Returns true once this survivor has reached a safe house it was ordered
+	 * into. While concealed, zombies ignore it and it does not attack or
+	 * scavenge. Right-clicking a new destination or target ends concealment.
+	 */
+	public boolean isConcealed() {
+		if (isDestroyed() || !(targetTile instanceof Building)) {
+			return false;
+		}
+		Building shelter = (Building) targetTile;
+		if (!shelter.isSafeHouse()) {
+			return false;
+		}
+		int left = shelter.getX();
+		int top = shelter.getY();
+		int right = left + shelter.getTileWidth();
+		int bottom = top + shelter.getTileHeight();
+		int centerX = x + tileWidth / 2;
+		int centerY = y + tileHeight / 2;
+		int dx = centerX < left ? left - centerX
+				: centerX > right ? centerX - right : 0;
+		int dy = centerY < top ? top - centerY
+				: centerY > bottom ? centerY - bottom : 0;
+		return (long) dx * dx + (long) dy * dy
+				<= SAFE_HOUSE_ARRIVAL_MARGIN * SAFE_HOUSE_ARRIVAL_MARGIN;
 	}
 
 	@Override

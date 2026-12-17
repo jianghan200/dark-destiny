@@ -167,9 +167,24 @@ public class TilePanel extends JPanel {
 		return best;
 	}
 
+	/** Returns the safe house whose blue shelter badge is under the point. */
+	private Tile findShelterBadgeAt(int worldX, int worldY) {
+		Tile found = null;
+		for (Tile tile : tileManager.getAllTile()) {
+			if (ShelterMarkers.isSafeHouse(tile)
+					&& ShelterMarkers.contains(tile, worldX, worldY)) {
+				found = tile;
+			}
+		}
+		return found;
+	}
+
 	/** Click target used for hover and selection. */
 	private Tile findTileAt(int worldX, int worldY) {
-		Tile found = findOpaqueTileAt(worldX, worldY);
+		Tile found = findShelterBadgeAt(worldX, worldY);
+		if (found == null) {
+			found = findOpaqueTileAt(worldX, worldY);
+		}
 		if (found == null) {
 			found = findSpriteAt(worldX, worldY, 0, false);
 		}
@@ -186,6 +201,10 @@ public class TilePanel extends JPanel {
 		Tile enemy = findSpriteAt(worldX, worldY, ENEMY_CLICK_MARGIN, true);
 		if (enemy != null) {
 			return enemy;
+		}
+		Tile badge = findShelterBadgeAt(worldX, worldY);
+		if (badge != null) {
+			return badge;
 		}
 		Tile topmost = findOpaqueTileAt(worldX, worldY);
 		if (topmost == null) {

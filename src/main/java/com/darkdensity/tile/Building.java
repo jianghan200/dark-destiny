@@ -6,6 +6,7 @@ import java.awt.Graphics2D;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.util.Set;
 
 import javax.swing.JPanel;
 
@@ -15,7 +16,13 @@ import com.darkdensity.setting.Constant;
 import com.darkdensity.setting.Constant.PlayerRole;
 
 public class Building extends Tile {
+	private static final Set<String> SAFE_HOUSE_NAMES = Set.of(
+			"building_5", "building_8", "building_11", "building_14",
+			"building_21", "building_22", "building_32", "building_41",
+			"building_47", "building_54");
+
 	private String buildingName;
+	private boolean safeHouse;
 	private BufferedImage[] bufferedImages;
 	private int imageOffset;
 	private JPanel hintsPanel;
@@ -55,6 +62,7 @@ public class Building extends Tile {
 	 */
 	public void initBuildingImage(String buildingName) throws IOException {
 		this.buildingName = buildingName;
+		this.safeHouse = SAFE_HOUSE_NAMES.contains(buildingName);
 		this.bufferedImages = Constant.getFrames(Config.BUILDING_PATH
 				+ buildingName + ".gif", Config.BUILDING_PATH + buildingName
 				+ "_highlight.gif", 1, 1);
@@ -81,6 +89,15 @@ public class Building extends Tile {
 		return bufferedImages[((focusing || entered) ? imageOffset : 0)];
 	}
 
+
+	/** Safe houses are free shelters: they carry no resources and cannot be scavenged. */
+	public boolean isSafeHouse() {
+		return safeHouse;
+	}
+
+	public static boolean isSafeHouseName(String buildingName) {
+		return SAFE_HOUSE_NAMES.contains(buildingName);
+	}
 
 	public Resource getResource() {
 		return resource;
@@ -113,6 +130,9 @@ public class Building extends Tile {
 
 	@Override
 	public void progressUpdate(int n) {
+		if (safeHouse) {
+			return;
+		}
 		if(this.resource != null){
 			progress += n/10;
 			if(progress >= progressMaximum){

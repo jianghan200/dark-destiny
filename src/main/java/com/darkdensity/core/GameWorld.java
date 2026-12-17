@@ -259,6 +259,7 @@ public class GameWorld extends JLayeredPane {
 		tilePanel.setLocation(0, 0);
 
 		mapForegroundPanel = new MapForegroundPanel(frame);
+		mapForegroundPanel.setTileManager(tileManager);
 		mapForegroundPanel.setLocation(0, 0);
 
 		shadowPanel = null;
@@ -376,7 +377,9 @@ public class GameWorld extends JLayeredPane {
 		// Generate zombies every X seconds.
 		long zombieInterval = Config.getZombieGenerationInterval();
 		if (Config.IS_SERVER && zombieGenerationTimer > zombieInterval) {
-			tileManager.generateZombie();
+			if (tileManager.getZombiesNum() < Config.MAX_ZOMBIES) {
+				tileManager.generateZombie();
+			}
 			zombieGenerationTimer -= zombieInterval;
 		}
 
@@ -634,7 +637,8 @@ public class GameWorld extends JLayeredPane {
 		com.darkdensity.setting.NLS nls = com.darkdensity.setting.NLS
 				.getInstance();
 		String text = Config.PLAYER_ROLE == PlayerRole.ZOMBIE
-				? nls.controlsHintZombie : nls.controlsHint;
+				? nls.controlsHintZombie
+				: nls.controlsHint + " " + nls.shelterHint;
 		JLabel label = new JLabel("<html><body style='width: 740px'>" + text
 				+ "</body></html>");
 		label.setForeground(Color.WHITE);
