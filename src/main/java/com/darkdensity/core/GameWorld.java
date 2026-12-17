@@ -38,7 +38,6 @@ import com.darkdensity.gui.TilePanel;
 import com.darkdensity.gui.TopMenuPanel;
 import com.darkdensity.maprender.GridMap;
 import com.darkdensity.net.chat.ChatPanel;
-import com.darkdensity.path.SubPathManager;
 import com.darkdensity.player.Resource;
 import com.darkdensity.player.Team;
 import com.darkdensity.setting.Config;
@@ -74,7 +73,6 @@ public class GameWorld extends JLayeredPane {
 	private NetworkManager networkManager;
 	private CommandFactory commandFactory;
 	private TileManager tileManager;
-	private static SubPathManager subPathManager;
 	// parent frame
 	private JFrame frame;
 
@@ -172,7 +170,6 @@ public class GameWorld extends JLayeredPane {
 		}
 		soundManager = new SoundManager();
 		Constant.initBarricadeConfig();
-		Constant.initAStarNode();
 		zombieGenerationTimer = 0;
 
 		mapPanel = new MapPanel(frame);
@@ -186,10 +183,6 @@ public class GameWorld extends JLayeredPane {
 		focusManager.setGridMapManager(gridMapManager);
 		tileManager = new TileManager(this);
 		tileManager.setFocusManager(focusManager);
-		// get subpath manager
-		subPathManager = new SubPathManager();
-		tileManager.addObserver(subPathManager);
-
 		commandPool = new CommandPool(this);
 
 		commandFactory = new CommandFactory();
@@ -481,7 +474,6 @@ public class GameWorld extends JLayeredPane {
 		iRenderY = 0;
 		gameState = GameState.INIT;
 		soundManager.getThreadPool().shutdown();
-		subPathManager.getThreadPool().shutdown();
 		frame.dispose();
 		javax.swing.SwingUtilities.invokeLater(GameCore::new);
 	}
@@ -662,10 +654,6 @@ public class GameWorld extends JLayeredPane {
 
 	public static GameMode getGameMode() {
 		return gameMode;
-	}
-
-	public static SubPathManager getSubPathManager() {
-		return subPathManager;
 	}
 
 	public static Team getTeam(PlayerRole playerRole) {

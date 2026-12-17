@@ -108,7 +108,6 @@ public abstract class Zombie extends Sprite {
 			}
 		}
 
-		super.toNextPoint();
 		// } else { // player is zombie side
 		// super.update(elapsedTime);
 		// }

@@ -6,7 +6,6 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Observable;
 import java.util.UUID;
 
 import com.darkdensity.factory.CommandFactory;
@@ -56,7 +55,7 @@ import com.google.gson.JsonParser;
  * public ArrayList<Sprite> getAllTheSprites();
  * public tilePanel gettilePanel();
  * */
-public class TileManager extends Observable {
+public class TileManager {
 	private HashMap<UUID, Barricade> barricades;
 	private HashMap<UUID, Zombie> zombies;
 	private HashMap<UUID, Survivor> survivors;
@@ -420,8 +419,6 @@ public class TileManager extends Observable {
 		} else if (t instanceof Zombie) {
 			zombies.put(t.getUUID(), (Zombie) t);
 		} else if (t instanceof Barricade) {
-			setChanged();
-			notifyObservers(t);
 			barricades.put(t.getUUID(), (Barricade) t);
 		} else if (t instanceof Building) {
 			buildings.put(t.getUUID(), (Building) t);
@@ -460,8 +457,6 @@ public class TileManager extends Observable {
 				} else if (t instanceof Zombie) {
 					zombies.remove(t.getUUID());
 				} else if (t instanceof Barricade) {
-					setChanged();
-					notifyObservers(t);
 					barricades.remove(t.getUUID());
 				}
 				GridMapManager.gridMap.remove(t);

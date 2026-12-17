@@ -32,6 +32,8 @@ public class GridMap {
 	private static HashMap<Point, Grid> map;
 
 	private static boolean completed = false;
+	private static int maxTileX = 0;
+	private static int maxTileY = 0;
 
 	/**
 	 * 
@@ -42,6 +44,8 @@ public class GridMap {
 	 */
 	public GridMap() throws FileNotFoundException, IOException {
 		map = new HashMap<Point, Grid>();
+		maxTileX = 0;
+		maxTileY = 0;
 		readMapJSON("road.json");
 		completed = true;
 	}
@@ -57,10 +61,24 @@ public class GridMap {
 	* @throws
 	 */
 	public static Grid getGrid(int tileX, int tileY) {
-		Point p = new Point(tileX, tileY);
-		if (map.containsKey(p))
-			return map.get(p);
-		return null;
+		if (map == null) {
+			return null;
+		}
+		return map.get(new Point(tileX, tileY));
+	}
+
+	/** Whether the cell is a road cell that is not currently blocked. */
+	public static boolean isWalkable(int tileX, int tileY) {
+		Grid grid = getGrid(tileX, tileY);
+		return grid != null && !grid.isBlocked();
+	}
+
+	public static int getMaxTileX() {
+		return maxTileX;
+	}
+
+	public static int getMaxTileY() {
+		return maxTileY;
 	}
 
 	/**
@@ -112,9 +130,9 @@ public class GridMap {
 	 */
 	public Grid getRandomGrid() {
 		Random random = new Random();
-		Grid[] gridArrGrids = (Grid[]) map.values().toArray();
+		Object[] gridArrGrids = map.values().toArray();
 		int randInt = random.nextInt(gridArrGrids.length);
-		return gridArrGrids[randInt];
+		return (Grid) gridArrGrids[randInt];
 
 	}
 	/**
@@ -205,8 +223,11 @@ public class GridMap {
 			JsonArray roads = jsonObject.getAsJsonArray("road");
 			for (JsonElement element : roads) {
 				JsonObject point = element.getAsJsonObject();
-				map.put(new Point(point.get("x").getAsInt(),
-						point.get("y").getAsInt()), new Grid());
+				int x = point.get("x").getAsInt();
+				int y = point.get("y").getAsInt();
+				map.put(new Point(x, y), new Grid());
+				maxTileX = Math.max(maxTileX, x);
+				maxTileY = Math.max(maxTileY, y);
 			}
 		}
 	}
@@ -245,14 +266,53 @@ public class GridMap {
 	* @return Point    
 	* @throws
 	 */
-	public Point getClosestPoint(int x, int y){
-		Point point = GridMapManager.pxToTile(x, y);
-		for(Point p = point; ; ++p.x, ++p.y){
-			if(map.containsKey(point)){
-				return new Point(point.x * Constant.TILE_WIDTH, point.y * Constant.TILE_HEIGHT);
+	public Point getClosestPoint(int x, int y) {
+		Point origin = GridMapManager.pxToTile(x, y);
+		Point best = findNearestWalkableTile(origin.x, origin.y);
+		if (best == null) {
+			return null;
+		}
+		return new Point(best.x * Constant.TILE_WIDTH,
+				best.y * Constant.TILE_HEIGHT);
+	}
+
+	/**
+	 * Finds the nearest road cell to a tile position, preferring cells that are
+	 * not blocked. Searches nearby rings first and falls back to scanning the
+	 * whole map so callers never loop forever when the requested tile is not a
+	 * road tile.
+	 */
+	public static Point findNearestWalkableTile(int tileX, int tileY) {
+		if (isWalkable(tileX, tileY)) {
+			return new Point(tileX, tileY);
+		}
+		int maxRadius = Math.max(getMaxTileX(), getMaxTileY()) + 1;
+		for (int radius = 1; radius <= maxRadius; radius++) {
+			Point best = null;
+			long bestDistance = Long.MAX_VALUE;
+			for (int dx = -radius; dx <= radius; dx++) {
+				for (int dy = -radius; dy <= radius; dy++) {
+					if (Math.max(Math.abs(dx), Math.abs(dy)) != radius) {
+						continue;
+					}
+					int nx = tileX + dx;
+					int ny = tileY + dy;
+					if (isWalkable(nx, ny)) {
+						long distance = (long) dx * dx + (long) dy * dy;
+						if (distance < bestDistance) {
+							bestDistance = distance;
+							best = new Point(nx, ny);
+						}
+					}
+				}
+			}
+			if (best != null) {
+				return best;
 			}
 		}
+		return null;
 	}
+
 	/**
 	 * 
 	* @Title: blockInBetween 
@@ -288,10 +348,9 @@ public class GridMap {
 		return false;
 	}
 	
+	/** Northern road entry used as the zombie spawn point. */
 	public Point getZombieBasePoint() {
-		Object[] pArr = (Object[]) map.keySet().toArray();
-		return (Point) pArr[pArr.length-1];
-
+		return new Point(248, 1);
 	}
 	
 }

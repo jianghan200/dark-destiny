@@ -8,8 +8,6 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Hashtable;
 
 import javax.imageio.ImageIO;
 
@@ -97,8 +95,6 @@ public class Constant {
 	public static HashMap<BarricadeDirection, ArrayList<Point>> SB_BLOCKINGAREA;
 	public static HashMap<BarricadeDirection, ArrayList<Point>> LB_BLOCKINGAREA;
 	
-	public static Hashtable<Point, HashSet<Point>> ASTAR_NODES;
-
 	private static HashMap<String, BufferedImage[]> animationFrames = new HashMap<String, BufferedImage[]>();
 
 	public static BufferedImage[] getFrames(String filename, String highlightFilename, int rows,
@@ -172,25 +168,5 @@ public class Constant {
 		return sleep;
 	}
 	
-	public static void initAStarNode() throws FileNotFoundException, IOException{	
-		ASTAR_NODES = new Hashtable<Point,HashSet<Point>>();
-		try (FileReader reader = new FileReader(Config.JSON_PATH + "biDirNodes.json")) {
-			JsonArray nodes = JsonParser.parseReader(reader).getAsJsonArray();
-			for (JsonElement element : nodes) {
-				JsonObject node = element.getAsJsonObject();
-				JsonObject position = node.getAsJsonObject("position");
-				JsonArray neighbours = node.getAsJsonArray("neighbours");
-				HashSet<Point> neighboursList = new HashSet<Point>();
-				for (JsonElement neighbour : neighbours) {
-					JsonObject point = neighbour.getAsJsonObject();
-					neighboursList.add(new Point(point.get("x").getAsInt(),
-							point.get("y").getAsInt()));
-				}
-				ASTAR_NODES.put(
-						new Point(position.get("x").getAsInt(), position.get("y").getAsInt()),
-						neighboursList);
-			}
-		}
-	}
 	
 }

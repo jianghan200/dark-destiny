@@ -35,9 +35,5 @@ class GameDataTest {
         assertFalse(Constant.LB_BLOCKINGAREA
                 .get(com.darkdensity.setting.Constant.BarricadeDirection.LEFT).isEmpty());
 
-        Constant.initAStarNode();
-        assertFalse(Constant.ASTAR_NODES.isEmpty());
-        assertTrue(Constant.ASTAR_NODES.values().stream()
-                .allMatch(neighbours -> !neighbours.isEmpty()));
     }
 }
