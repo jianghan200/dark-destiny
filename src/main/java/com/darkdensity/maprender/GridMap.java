@@ -53,6 +53,7 @@ public class GridMap {
 		maxTileX = 0;
 		maxTileY = 0;
 		readMapJSON("road.json");
+		computeReachable();
 		completed = true;
 	}
 
@@ -242,12 +243,17 @@ public class GridMap {
 			for (Point point : blockingArea) {
 				Point tilePoint = GridMapManager.pxToTile(point.x, point.y);
 				Grid grid = map.get(tilePoint);
-				grid.remove(tile);
-				grid.release();
+				if (grid != null) {
+					grid.remove(tile);
+					grid.release();
+				}
 			}
 		} else {
 			Point tilePoint = GridMapManager.pxToTile(tile.getX(), tile.getY());
-			map.get(tilePoint).remove(tile);
+			Grid grid = map.get(tilePoint);
+			if (grid != null) {
+				grid.remove(tile);
+			}
 		}
 	}
 

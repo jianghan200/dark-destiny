@@ -102,7 +102,8 @@ public class MiniMapPanel extends AbstractPanel {
 			} else if (tile.getRole() == Config.PLAYER_ROLE) {
 				g2d.setColor(Color.blue);
 			} else {
-				if (tile.getRole() != Config.PLAYER_ROLE && Config.DEBUGMODE) {
+				if (tile.getRole() != Config.PLAYER_ROLE
+						&& (Config.DRAW_DEBUG || Config.IS_FULL_REVEAL)) {
 					g2d.setColor(Color.red);
 				} else {
 					continue;

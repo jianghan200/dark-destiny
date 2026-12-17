@@ -257,6 +257,7 @@ public class GameWorld extends JLayeredPane {
 		mapForegroundPanel = new MapForegroundPanel(frame);
 		mapForegroundPanel.setLocation(0, 0);
 
+		shadowPanel = null;
 		if (!Config.IS_FULL_REVEAL) {
 			shadowPanel = new ShadowPanel(frame);
 			shadowPanel.setLocation(0, 0);
@@ -714,7 +715,9 @@ public class GameWorld extends JLayeredPane {
 	}
 
 	public static void changeReval() {
-		shadowPanel.setVisible(!shadowPanel.isVisible());
+		if (shadowPanel != null) {
+			shadowPanel.setVisible(!shadowPanel.isVisible());
+		}
 	}
 
 	public static void setWinningTeam(PlayerRole role) {

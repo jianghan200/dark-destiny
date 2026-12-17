@@ -59,6 +59,8 @@ public class Config {
 
 	// General setting
 	public static boolean DEBUGMODE = true;
+	/** Draws tile bounds and shows every enemy on the minimap. */
+	public static boolean DRAW_DEBUG = false;
 	public static int PANEL_WIDTH = 1280;
 	public static int PANEL_HEIGHT = 800;
 	public static int SENSITIVE_AREA = 20;

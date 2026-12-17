@@ -15,6 +15,7 @@ import javax.swing.SwingUtilities;
 
 import com.darkdensity.factory.CommandFactory;
 import com.darkdensity.gui.TilePanel;
+import com.darkdensity.maprender.GridMap;
 import com.darkdensity.setting.Config;
 import com.darkdensity.setting.Constant.PlayerRole;
 import com.darkdensity.setting.Constant.TileManagerState;
@@ -72,6 +73,7 @@ public class TileManager {
 	private CommandFactory commandFactory;
 	private TileManagerState state;
 	private Random initRandom;
+	private final GridMap gridMapInstance;
 
 	/**
 	 * 
@@ -88,6 +90,7 @@ public class TileManager {
 		this.barricades = new HashMap<UUID, Barricade>();
 		this.buildings = new HashMap<UUID, Building>();
 		this.state = TileManagerState.INIT_SPRITE_BUILDING;
+		this.gridMapInstance = GridMapManager.gridMap;
 	}
 
 	/**
@@ -482,7 +485,11 @@ public class TileManager {
 		} else if (t instanceof Barricade) {
 			barricades.remove(t.getUUID());
 		}
-		GridMapManager.gridMap.remove(t);
+		// A pending removal timer may fire after the player returned to the
+		// menu and a new game replaced the shared grid map.
+		if (gridMapInstance == GridMapManager.gridMap) {
+			gridMapInstance.remove(t);
+		}
 		tilePanel.removeTile(t);
 	}
 

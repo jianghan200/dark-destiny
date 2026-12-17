@@ -171,7 +171,7 @@ public class TilePanel extends JPanel {
 				continue;
 			}
 			g2d.drawImage(tile.getImage(), screenX, screenY, this);
-			if (Config.DEBUGMODE) {
+			if (Config.DRAW_DEBUG) {
 				g2d.drawRect(screenX, screenY, width, height);
 			}
 		}
