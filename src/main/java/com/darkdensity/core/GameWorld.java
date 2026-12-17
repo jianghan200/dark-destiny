@@ -5,10 +5,11 @@ import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Image;
+import java.awt.MouseInfo;
+import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.awt.image.BufferStrategy;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -18,6 +19,7 @@ import javax.swing.ImageIcon;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JLayeredPane;
+import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
 import com.darkdensity.core.ControlManager.LeftButtonListener;
@@ -99,8 +101,6 @@ public class GameWorld extends JLayeredPane {
 	private JLabel fpsLbl;
 
 	private GameState gameState = GameState.INIT;
-	// buffer strategy for the game world
-	private BufferStrategy strategy;
 	private ChatPanel chatPanel;
 	private java.util.Timer timer;
 	private static PlayerRole winningTeam;
@@ -119,9 +119,8 @@ public class GameWorld extends JLayeredPane {
 	private int FPS = 0;
 	private int FPSCounter = 0;
 
-	private Thread gameWorldThread;
-
-	private Thread loadingThread;
+	private Timer loadingTimer;
+	private Timer gameLoopTimer;
 	private GameLoadingPanel gameLoadingPanel;
 
 	/**
@@ -144,60 +143,13 @@ public class GameWorld extends JLayeredPane {
 	public GameWorld(JFrame frame, final GameMode gameMode) throws Throwable {
 		this.frame = frame;
 		setLayout(null);
-		frame.requestFocusInWindow();
 		setSize(Config.PANEL_WIDTH, Config.PANEL_HEIGHT);
+		setOpaque(true);
+		setBackground(Color.BLACK);
 		this.gameMode = gameMode;
 
 		init();
 
-		// a thread for the main game logic
-		Runnable gameWorldRunnable = new Runnable() {
-			@Override
-			public void run() {
-				// satrt the game loop only when the map is ready
-				while (GameWorld.this.frame.getBufferStrategy() == null
-						|| !gridMapManager.gridMap.isCompleted()
-						|| tileManager.getState() != TileManagerState.READY) {
-					try {
-						// initial the tile manger
-						if (gameMode == GameMode.SOLO) {
-							tileManager.init();
-							commandPool.execute();
-						}
-					} catch (Throwable e) {
-						if (Config.DEBUGMODE) {
-							e.printStackTrace();
-						}
-					}
-				}
-				// game loading panel
-				long loadingCounter = 0;
-				do {
-					gameLoadingPanel.setProgress(loadingCounter++);
-					gameLoadingPanel.repaint();
-					try {
-						Thread.sleep(30);
-					} catch (InterruptedException e) {
-						if (Config.DEBUGMODE) {
-							e.printStackTrace();
-						}
-					}
-				} while (loadingCounter < 100);
-
-				strategy = GameWorld.this.frame.getBufferStrategy();
-				gameLoadingPanel.setVisible(false);
-				remove(gameLoadingPanel);
-				iRenderX = 3200;
-				iRenderY = 1200;
-				soundManager.getSoundPlayer("res/music/horror-ambient.wav")
-						.play();
-				gameState = GameState.RUNNING;
-				GameWorld.this.gameLoop();
-			}
-		};
-
-		// run the game world thread for the main game logic
-		gameWorldThread = new Thread(gameWorldRunnable);
 		if (gameMode == GameMode.SOLO) {
 			startGame();
 		}
@@ -312,8 +264,8 @@ public class GameWorld extends JLayeredPane {
 		gameLoadingPanel.setVisible(true);
 
 		fpsLbl = new JLabel();
-		fpsLbl.setSize(50, 50);
-		fpsLbl.setLocation(getWidth() - 50, 30);
+		fpsLbl.setSize(60, 20);
+		fpsLbl.setLocation(Config.PANEL_WIDTH - 60, 50);
 		add(fpsLbl, JLayeredPane.DRAG_LAYER);
 		fpsLbl.setVisible(true);
 		fpsLbl.setForeground(Color.yellow);
@@ -399,59 +351,51 @@ public class GameWorld extends JLayeredPane {
 	}
 
 	public void gameLoop() {
+		if (gameLoopTimer != null) {
+			gameLoopTimer.stop();
+		}
 		currentTime = System.currentTimeMillis();
 		elapsedTime = 0;
-		Timer sTimer = new Timer(Config.SKIP_TICKS, new ActionListener() {
+		gameLoopTimer = new Timer(Config.SKIP_TICKS, new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				if (gameLoopCore() != GameState.RUNNING) {
 					((Timer) e.getSource()).stop();
-					if (gameState == GameState.END) {
-						// exitGameWorld();
-					}
-					try {
-						gameWorldThread.join();
-					} catch (InterruptedException e1) {
-						e1.printStackTrace();
-					}
+					return;
 				}
-				//Check if the game is should end
+				// Check whether the game should end.
 				if (Config.IS_SERVER && winningTeam != null) {
 					commandFactory.setPlayerRole(winningTeam);
 					commandFactory.createCommand("GameEndCommand");
 				}
-
 			}
 		});
-
-		sTimer.start();
+		gameLoopTimer.start();
 	}
 
 	public GameState gameLoopCore() {
-		//implement the core part in game loop
 		elapsedTime = System.currentTimeMillis() - currentTime;
 		currentTime = System.currentTimeMillis();
 		timeLeft -= elapsedTime;
 		zombieGenerationTimer += elapsedTime;
-		// update
-		//Generate zombies every X second, this can be set in config.java
+		// Generate zombies every X seconds.
 		if (zombieGenerationTimer > Config.ZOMBIE_GENERATION_TIME) {
 			tileManager.generateZombie();
 			zombieGenerationTimer -= Config.ZOMBIE_GENERATION_TIME;
 		}
 
-		//Implement the food consumption logic in survivor team
+		// Implement the food consumption logic in survivor team.
 		if (Config.IS_NETWORK_MODE || Config.IS_SERVER) {
 			consumeFoodTimer += elapsedTime;
 			if (consumeFoodTimer > Config.CONSUME_FOOD_TIMER) {
 				commandFactory.createCommand("ConsumeFoodCommand");
 				consumeFoodTimer -= Config.CONSUME_FOOD_TIMER;
 
-				//Kill survivor if they don't have enough food
-				if (getTeam(PlayerRole.SURVIVOR).getFood() <= 0) {
+				// Kill a survivor if the team has no food.
+				if (getTeam(PlayerRole.SURVIVOR).getFood() <= 0
+						&& !tileManager.getSurivors().isEmpty()) {
 					commandFactory.setFocusID(tileManager.getSurivors().get(0)
 							.getUUID());
 					commandFactory.createCommand("DestroyTileCommand");
-
 				}
 			}
 		}
@@ -464,20 +408,11 @@ public class GameWorld extends JLayeredPane {
 			}
 		}
 		cameraScolling();
-		// get the graphic and redraw it
-		Graphics2D g = (Graphics2D) strategy.getDrawGraphics();
-		redrawScreen(g);
-		g.dispose();// must dispose and then show
-
-		if (!strategy.contentsLost()) {
-			strategy.show();
-		}
-
+		repaint();
 		return gameState;
-
 	}
 
-	//Trigger the update method in each tiles, to provide visiable change to player
+	// Trigger the update method in each tile so that visible changes appear.
 	public void update(long elapsedTime) throws Throwable {
 		commandPool.execute();
 		ArrayList<Tile> tiles = tileManager.getAllTile();
@@ -487,74 +422,58 @@ public class GameWorld extends JLayeredPane {
 		topMenuPanel.update(elapsedTime);
 	}
 
+	/**
+	 * Scrolls the camera when the mouse pointer is close to the content edge.
+	 * Uses the live pointer position so an untouched mouse at (0,0) does not
+	 * scroll the map to the top-left corner on startup.
+	 */
 	public void cameraScolling() {
-		//To handle the camera scrolling process when user place their cursor onto the frame
-
-		int SCREEN_MOVE_SPEED = Config.SCREEN_MOVE_SPEED;
-
-		// getMouseX() mouse event get x is a ,
-		// relative value to the JFrame
-
-		actualX = controlManager.getMouseX() + getX();
-		actualY = controlManager.getMouseY() + getY();
-		// so the actualX will be the
-
-		int frameRight = getX() + getWidth() - Config.SENSITIVE_AREA;
-
-		int frameDown = getY() + getHeight() - Config.SENSITIVE_AREA;
-
-		if (actualX == 0 && iRenderX > 0) {
-			iRenderX = iRenderX - SCREEN_MOVE_SPEED;
-		}
-		if (actualX > frameRight
-				&& iRenderX < (mapPanel.getMapWidthPx() - Config.PANEL_WIDTH - Config.SENSITIVE_AREA)) {
-			iRenderX = iRenderX + SCREEN_MOVE_SPEED;
-		}
-		if (actualY == 0 && iRenderY > 0) {
-			iRenderY = iRenderY - SCREEN_MOVE_SPEED;
-		}
-		if (actualY > frameDown
-				&& iRenderY < (mapPanel.getMapHeightPx() - Config.PANEL_HEIGHT - Config.SENSITIVE_AREA)) {
-			iRenderY = iRenderY + SCREEN_MOVE_SPEED;
+		int speed = Config.SCREEN_MOVE_SPEED;
+		Point pointer = MouseInfo.getPointerInfo() == null ? null
+				: MouseInfo.getPointerInfo().getLocation();
+		if (pointer != null) {
+			Point origin = getLocationOnScreen();
+			int localX = pointer.x - origin.x;
+			int localY = pointer.y - origin.y;
+			actualX = localX;
+			actualY = localY;
+			if (localX >= 0 && localX < getWidth() && localY >= 0
+					&& localY < getHeight()) {
+				int maxX = Math.max(0,
+						mapPanel.getMapWidthPx() - Config.PANEL_WIDTH);
+				int maxY = Math.max(0,
+						mapPanel.getMapHeightPx() - Config.PANEL_HEIGHT);
+				if (localX <= Config.SENSITIVE_AREA) {
+					iRenderX = Math.max(0, iRenderX - speed);
+				} else if (localX >= getWidth() - Config.SENSITIVE_AREA) {
+					iRenderX = Math.min(maxX, iRenderX + speed);
+				}
+				if (localY <= Config.SENSITIVE_AREA) {
+					iRenderY = Math.max(0, iRenderY - speed);
+				} else if (localY >= getHeight() - Config.SENSITIVE_AREA) {
+					iRenderY = Math.min(maxY, iRenderY + speed);
+				}
+			}
 		}
 
-		long currentTime = System.currentTimeMillis();
-		if (currentTime > nextSecond) {
-			nextSecond += 1000;
+		long now = System.currentTimeMillis();
+		if (now > nextSecond) {
+			nextSecond = now + 1000;
 			FPS = FPSCounter;
 			FPSCounter = 0;
 		}
 		FPSCounter++;
-		fpsLbl.setText(FPS + "fps");
-
-		// mapForegroundPanel.setPainXY(iRenderX, iRenderY);
-
+		fpsLbl.setText(FPS + " fps");
 	}
 
-	/**
-	 * 
-	 * @Title: redrawScreen
-	 * @Description: TODO(What the method do)
-	 * @param @param g
-	 * @return void
-	 * @throws
-	 */
-	private void redrawScreen(Graphics2D g) {
-		// this.paintChildren(g);
-		mapPanel.paintComponent(g);
-		tilePanel.paintComponent(g);
-		mapForegroundPanel.paintComponent(g);
-
-		if (buildPanel.isVisible()) {
-			buildPanel.paintComponent(g);
-		}
-
-		controlManager.dragActionDrawer(g);
-		this.paint(g);
-	}
-
+	@Override
 	public void paint(Graphics g) {
 		super.paint(g);
+		if (controlManager != null) {
+			Graphics2D g2 = (Graphics2D) g.create();
+			controlManager.dragActionDrawer(g2);
+			g2.dispose();
+		}
 	}
 
 	public void exitGameWorld() {
@@ -682,30 +601,59 @@ public class GameWorld extends JLayeredPane {
 	}
 
 	public void startGame() {
-		iRenderX = 3200;
-		iRenderY = 1200;
-		ensureBufferStrategy();
-		gameWorldThread.start();
-		frame.requestFocusInWindow();
-	}
-
-	/**
-	 * Creates the frame's buffer strategy on the event dispatch thread so the
-	 * render loop can start immediately. The game thread waits until it exists.
-	 */
-	private void ensureBufferStrategy() {
-		if (frame.getBufferStrategy() != null) {
+		if (!SwingUtilities.isEventDispatchThread()) {
+			SwingUtilities.invokeLater(this::startGame);
 			return;
 		}
-		if (javax.swing.SwingUtilities.isEventDispatchThread()) {
-			frame.createBufferStrategy(2);
-		} else {
-			javax.swing.SwingUtilities.invokeLater(() -> {
-				if (frame.getBufferStrategy() == null) {
-					frame.createBufferStrategy(2);
-				}
-			});
+		if (loadingTimer != null && loadingTimer.isRunning()) {
+			return;
 		}
+		iRenderX = 3200;
+		iRenderY = 1200;
+		initializeTiles();
+		startLoadingAnimation();
+	}
+
+	private void initializeTiles() {
+		try {
+			while (tileManager.getState() != TileManagerState.READY) {
+				tileManager.init();
+				commandPool.execute();
+			}
+		} catch (Throwable e) {
+			if (Config.DEBUGMODE) {
+				e.printStackTrace();
+			}
+		}
+	}
+
+	private void startLoadingAnimation() {
+		final int[] progress = { 0 };
+		gameLoadingPanel.setProgress(0);
+		gameLoadingPanel.setVisible(true);
+		loadingTimer = new Timer(20, new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				progress[0]++;
+				gameLoadingPanel.setProgress(progress[0]);
+				gameLoadingPanel.repaint();
+				if (progress[0] >= 100) {
+					((Timer) e.getSource()).stop();
+					finishLoading();
+				}
+			}
+		});
+		loadingTimer.start();
+	}
+
+	private void finishLoading() {
+		gameLoadingPanel.setVisible(false);
+		remove(gameLoadingPanel);
+		revalidate();
+		repaint();
+		soundManager.getSoundPlayer("res/music/horror-ambient.wav").play();
+		gameState = GameState.RUNNING;
+		gameLoop();
+		frame.requestFocusInWindow();
 	}
 
 	public CommandFactory getCommandFactory() {
