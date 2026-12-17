@@ -482,6 +482,12 @@ public class GameWorld extends JLayeredPane {
 		if (chatPanel != null) {
 			chatPanel.stopReceiveMessage();
 		}
+		if (controlManager != null) {
+			frame.removeKeyListener(controlManager);
+		}
+		if (buildPanel != null) {
+			frame.removeKeyListener(buildPanel);
+		}
 		if (networkManager != null) {
 			networkManager.close();
 		}
