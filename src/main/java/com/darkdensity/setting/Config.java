@@ -94,6 +94,8 @@ public class Config {
 	public static final String CURSOR_PATH = IMAGES_PATH + "cursor/normal.png";
 	public static final String IMG_WINNING_PATH = IMAGES_PATH + "Humanwin.png";
 	public static final String IMG_LOSING_PATH = IMAGES_PATH + "Zombiewin.png";
+	public static final String IMG_HUMAN_WIN_PATH = IMG_WINNING_PATH;
+	public static final String IMG_ZOMBIE_WIN_PATH = IMG_LOSING_PATH;
 	
 	public static final String LOOBY_BACKGROUND = IMAGES_PATH
 			+ "lobby/gameLobby.png";

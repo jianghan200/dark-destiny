@@ -96,15 +96,24 @@ public class GameClientIO {
 					}
 				}
 			} catch (EOFException e) {
-				// Host closed the lobby.
+				handleLobbyClosed();
 			} catch (Throwable t) {
 				if (Config.DEBUGMODE) {
 					t.printStackTrace();
 				}
+				handleLobbyClosed();
 			}
 		}, "client-lobby-listener");
 		thread.setDaemon(true);
 		thread.start();
+	}
+
+	private void handleLobbyClosed() {
+		if (networkManager.getState() != 1) {
+			return;
+		}
+		networkManager.close();
+		SwingUtilities.invokeLater(GameCore::showMainMenu);
 	}
 
 	private void handleStart(final StartGameInfo info) throws Exception {

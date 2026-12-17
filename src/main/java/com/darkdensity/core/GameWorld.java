@@ -652,7 +652,8 @@ public class GameWorld extends JLayeredPane {
 
 	private void showWaitingForHost() {
 		if (waitingLabel == null) {
-			waitingLabel = new JLabel("Waiting for host...",
+			waitingLabel = new JLabel(
+					com.darkdensity.setting.NLS.getInstance().waitingForHostLbl,
 					javax.swing.SwingConstants.CENTER);
 			waitingLabel.setForeground(Color.WHITE);
 			waitingLabel.setFont(new Font("Tahoma", Font.BOLD, 20));
@@ -735,8 +736,9 @@ public class GameWorld extends JLayeredPane {
 			buildPanel.setVisible(false);
 		}
 		boolean win = role == Config.PLAYER_ROLE;
-		Image image = ImageLoader.loadImage(win ? Config.IMG_WINNING_PATH
-				: Config.IMG_LOSING_PATH);
+		Image image = ImageLoader.loadImage(
+				role == PlayerRole.SURVIVOR ? Config.IMG_HUMAN_WIN_PATH
+						: Config.IMG_ZOMBIE_WIN_PATH);
 		if (image != null) {
 			JLabel resultLabel = new JLabel(new ImageIcon(image));
 			resultLabel.setLocation(
@@ -744,8 +746,18 @@ public class GameWorld extends JLayeredPane {
 			resultLabel.setSize(image.getWidth(null), image.getHeight(null));
 			add(resultLabel, JLayeredPane.DRAG_LAYER);
 		}
-		JButton menuButton = AbstractPanel
-				.getStyledFunctionButton("Return to Menu");
+		com.darkdensity.setting.NLS nls = com.darkdensity.setting.NLS
+				.getInstance();
+		JLabel outcome = new JLabel(win ? nls.victoryLbl : nls.defeatLbl);
+		outcome.setForeground(win ? new Color(120, 230, 120)
+				: new Color(255, 140, 120));
+		outcome.setFont(new Font("Tahoma", Font.BOLD, 32));
+		outcome.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+		outcome.setSize(400, 50);
+		outcome.setLocation((Config.PANEL_WIDTH - 400) / 2, 180);
+		add(outcome, JLayeredPane.DRAG_LAYER);
+		JButton menuButton = AbstractPanel.getStyledFunctionButton(
+				com.darkdensity.setting.NLS.getInstance().returnToMenuBtn);
 		menuButton.setLocation(
 				(Config.PANEL_WIDTH - menuButton.getWidth()) / 2, 570);
 		menuButton.addActionListener(e -> exitGameWorld());
@@ -759,6 +771,10 @@ public class GameWorld extends JLayeredPane {
 
 	public boolean isRunning() {
 		return gameState == GameState.RUNNING;
+	}
+
+	public boolean isEnded() {
+		return gameState == GameState.END;
 	}
 
 	//Update player's team resource 

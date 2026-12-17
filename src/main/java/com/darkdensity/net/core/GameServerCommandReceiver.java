@@ -58,7 +58,7 @@ public class GameServerCommandReceiver implements Runnable {
 				}
 			}
 		} catch (EOFException | SocketException e) {
-			// Peer closed the connection.
+			handleConnectionLost();
 		} catch (IOException e) {
 			if (Config.DEBUGMODE) {
 				e.printStackTrace();
@@ -68,5 +68,20 @@ public class GameServerCommandReceiver implements Runnable {
 				e.printStackTrace();
 			}
 		}
+	}
+
+	/** If the host disappears mid-game, clients return to the main menu. */
+	private void handleConnectionLost() {
+		if (networkManager.getGameServer() != null) {
+			return;
+		}
+		if (networkManager.getState() == 0 || !Config.IS_NETWORK_MODE) {
+			return;
+		}
+		SwingUtilities.invokeLater(() -> {
+			if (!gameWorld.isEnded()) {
+				gameWorld.exitGameWorld();
+			}
+		});
 	}
 }

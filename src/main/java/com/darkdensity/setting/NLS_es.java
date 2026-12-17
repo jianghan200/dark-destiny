@@ -1,22 +1,36 @@
 package com.darkdensity.setting;
+
 /**
- * 
-* @ClassName: NLS_es
-* @Description: National language support file for the game
-* @author Team A1 - heiyin wong
-* @date 19 Mar 2014 16:19:31
+ * Spanish language file for the game.
+ *
+ * @author Team A1 - heiyin wong
  */
 public class NLS_es extends NLS {
-	public NLS_es(){
-		soloBtn = "Sólo";
-		coopBtn = "Coop";
+	public NLS_es() {
+		soloBtn = "Individual";
+		coopBtn = "Cooperativo";
 		vsBtn = "Versus";
-		startBtn = "Comienzo";
-		optionBtn = "Option";
-		backBtn = "Espalda";
-		exitBtn = "Salida";
+		startBtn = "Empezar";
+		optionBtn = "Opciones";
+		backBtn = "Volver";
+		exitBtn = "Salir";
 		chatlbl = "Chat";
-		saveBtn = "Salvar";
+		saveBtn = "Guardar";
+		victoryLbl = "¡Victoria!";
+		defeatLbl = "Derrota";
+		returnToMenuBtn = "Volver al menú";
+		waitingForHostLbl = "Esperando al anfitrión...";
+		waitingHostStartLbl = "Esperando a que el anfitrión empiece...";
+		waitingConnectLbl = "Esperando conexión";
+		playerLbl = "Jugador";
+		serverIpLbl = "IP del servidor: ";
+		voiceTalkBtn = "Mantener para hablar";
+		sendBtn = "Enviar";
+		playerNameEmptyMsg = "Introduce un nombre de jugador.";
+		hostIpEmptyMsg = "Introduce la dirección IP del anfitrión.";
+		connectingPrefix = "Conectando a ";
+		hostFailedPrefix = "No se pudo alojar: ";
+		connectFailedPrefix = "No se pudo conectar: ";
 
 		// Setting page
 		teambtn_human = "Humano";
@@ -24,25 +38,23 @@ public class NLS_es extends NLS {
 		winningTime_lbl = "Tiempo de juego: (Min)";
 		reveallbl = "Revelar";
 		revealfull = "Completo";
-		cheatlbl = "Engañar";
-		onlbl = "En";
-		difficultylbl = "Difícil Ajuste";
+		cheatlbl = "Trampa";
+		onlbl = "Sí";
+		difficultylbl = "Dificultad";
 		difficulty_easylbl = "Fácil";
 		difficulty_normallbl = "Normal";
-		difficulty_hard = "Duro";
+		difficulty_hard = "Difícil";
 		difficlty_impossible = "Imposible";
-		
-		//multiplayer
+
+		// multiplayer
 		createGamebtn = "Crear partida";
 		iplbl = "IP:";
-		connectbtn ="Conectar";
+		connectbtn = "Conectar";
 		playernamelbl = "Nombre del jugador:";
 		computerlbl = "Ordenador";
-		
-		//Option 
+
+		// Option
 		languagelbl = "Configuración de idioma";
 		colorBlind = "Modo daltónico";
 	}
-	// Application entry page + menu before entering game
-
 }

@@ -19,6 +19,21 @@ public class NLS {
 	public String exitBtn = "Exit";
 	public String chatlbl = "Chat";
 	public String saveBtn = "Save";
+	public String victoryLbl = "Victory!";
+	public String defeatLbl = "Defeat";
+	public String returnToMenuBtn = "Return to Menu";
+	public String waitingForHostLbl = "Waiting for host...";
+	public String waitingHostStartLbl = "Waiting for host to start...";
+	public String waitingConnectLbl = "Waiting for connect";
+	public String playerLbl = "Player";
+	public String serverIpLbl = "Server IP: ";
+	public String voiceTalkBtn = "Hold to Talk";
+	public String sendBtn = "Send";
+	public String playerNameEmptyMsg = "Please enter a player name.";
+	public String hostIpEmptyMsg = "Please enter the host IP address.";
+	public String connectingPrefix = "Connecting to ";
+	public String hostFailedPrefix = "Could not host: ";
+	public String connectFailedPrefix = "Could not connect: ";
 
 	// Setting page
 	public String teambtn_human = "Human";

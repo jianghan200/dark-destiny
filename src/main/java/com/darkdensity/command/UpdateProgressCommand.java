@@ -28,6 +28,8 @@ public class UpdateProgressCommand extends CommandFactory implements Command{
 	public void execute() throws IOException, InstantiationException,
 			IllegalAccessException, ClassNotFoundException {
 		Tile tile = tileManager.getTile((UUID) commandData.get("focusID"));
-		tile.progressUpdate((Integer) commandData.get("progressUpdate"));
+		if (tile != null) {
+			tile.progressUpdate((Integer) commandData.get("progressUpdate"));
+		}
 	}
 }

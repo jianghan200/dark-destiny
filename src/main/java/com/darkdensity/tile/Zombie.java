@@ -1,6 +1,9 @@
 package com.darkdensity.tile;
 
 import java.io.IOException;
+import java.util.List;
+
+import com.darkdensity.path.PathFinder;
 
 import com.darkdensity.setting.Config;
 import com.darkdensity.setting.Constant.PlayerRole;
@@ -100,13 +103,26 @@ public abstract class Zombie extends Sprite {
 			}
 		}
 		if (nearest != null) {
+			int targetX = nearest.getX() + nearest.getTileWidth() / 2;
+			int targetY = nearest.getY() + nearest.getTileHeight() / 2;
+			if (PathFinder.findPath(getX(), getY(), targetX, targetY)
+					.isEmpty()) {
+				// Barricades cut the road network; chew through the nearest
+				// one instead of freezing forever.
+				Barricade barrier = findNearestBarricade();
+				if (barrier != null) {
+					setTargetTile(barrier);
+					tileManager.moveSpriteByAi(this,
+							barrier.getX() + barrier.getTileWidth() / 2,
+							barrier.getY() + barrier.getTileHeight() / 2);
+					return;
+				}
+			}
 			setTargetTile(nearest);
 			if (isTouched(nearest)) {
 				tileManager.moveSpriteByAi(this, getX(), getY());
 			} else {
-				tileManager.moveSpriteByAi(this,
-						nearest.getX() + nearest.getTileWidth() / 2,
-						nearest.getY() + nearest.getTileHeight() / 2);
+				tileManager.moveSpriteByAi(this, targetX, targetY);
 			}
 		}
 	}
@@ -161,4 +177,22 @@ public abstract class Zombie extends Sprite {
 	// }
 	//
 	// }
+	private Barricade findNearestBarricade() {
+		Barricade nearest = null;
+		long best = Long.MAX_VALUE;
+		for (Barricade barricade : tileManager.getBarricades()) {
+			if (barricade.isDestroyed()) {
+				continue;
+			}
+			long dx = (long) barricade.getX() - getX();
+			long dy = (long) barricade.getY() - getY();
+			long distance = dx * dx + dy * dy;
+			if (distance < best) {
+				best = distance;
+				nearest = barricade;
+			}
+		}
+		return nearest;
+	}
+
 }

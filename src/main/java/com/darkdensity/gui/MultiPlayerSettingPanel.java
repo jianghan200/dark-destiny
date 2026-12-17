@@ -49,16 +49,16 @@ public class MultiPlayerSettingPanel extends AbstractPanel {
 		serverIPLbl = new JLabel();
 		serverIPLbl.setLocation(30, 50);
 		serverIPLbl.setSize(300, 20);
-		serverIPLbl.setText("Server IP: " + networkManager.getServerAddress());
+		serverIPLbl.setText(nls.serverIpLbl + networkManager.getServerAddress());
 		initLabel(serverIPLbl);
 
-		JLabel playerListlbl = new JLabel("Player");
+		JLabel playerListlbl = new JLabel(nls.playerLbl);
 		playerListlbl.setLocation(30, 100);
 		playerListlbl.setSize(100, 20);
 		initLabel(playerListlbl);
 
 		for (int i = 0; i < MAX_ROW; i++) {
-			JLabel playerLabel = new JLabel("Waiting for connect");
+			JLabel playerLabel = new JLabel(nls.waitingConnectLbl);
 			initLabel(playerLabel);
 			playerLabel.setLocation(30, 120 + 20 * i);
 			playerLabel.setSize(200, 20);
@@ -84,7 +84,7 @@ public class MultiPlayerSettingPanel extends AbstractPanel {
 			startGameBtn.setLocation(
 					Config.PANEL_WIDTH - startGameBtn.getWidth() - 20, 15);
 		} else {
-			JLabel waiting = new JLabel("Waiting for host to start...");
+			JLabel waiting = new JLabel(nls.waitingHostStartLbl);
 			waiting.setLocation(Config.PANEL_WIDTH - 260, 18);
 			waiting.setSize(240, 20);
 			initLabel(waiting);
@@ -94,7 +94,7 @@ public class MultiPlayerSettingPanel extends AbstractPanel {
 		chatPanel.setLocation(10, getHeight() - chatPanel.getHeight());
 		add(chatPanel);
 
-		sendVoiceMessageBtn = new JButton("Hold to Talk");
+		sendVoiceMessageBtn = new JButton(nls.voiceTalkBtn);
 		initButton(sendVoiceMessageBtn);
 		sendVoiceMessageBtn.setSize(120, 24);
 		sendVoiceMessageBtn.setLocation(
@@ -167,7 +167,7 @@ public class MultiPlayerSettingPanel extends AbstractPanel {
 							? PlayerRole.SURVIVOR : role;
 				}
 			} else {
-				playerLabelList.get(i).setText("Waiting for connect");
+				playerLabelList.get(i).setText(nls.waitingConnectLbl);
 				teamButton.setVisible(false);
 				teamButton.setEnabled(false);
 			}

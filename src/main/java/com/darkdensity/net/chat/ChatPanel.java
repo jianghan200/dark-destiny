@@ -80,7 +80,7 @@ public class ChatPanel extends JPanel implements KeyListener {
 		this.add(jl);
 		tf = new JTextField(20);
 		this.add(tf);
-		JButton btnSend = new JButton("Send");
+		JButton btnSend = new JButton(nls.sendBtn);
 
 		btnSend.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {

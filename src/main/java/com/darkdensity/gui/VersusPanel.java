@@ -127,7 +127,7 @@ public class VersusPanel extends AbstractPanel {
 	private boolean applyPlayerName() {
 		String name = playername.getText().trim();
 		if (name.isEmpty()) {
-			statusLbl.setText("Please enter a player name.");
+			statusLbl.setText(nls.playerNameEmptyMsg);
 			return false;
 		}
 		Config.PLAYER_NAME = name;
@@ -150,7 +150,7 @@ public class VersusPanel extends AbstractPanel {
 				try {
 					new NetworkManager(gameMode);
 				} catch (Throwable ex) {
-					statusLbl.setText("Could not host: " + ex.getMessage());
+					statusLbl.setText(nls.hostFailedPrefix + ex.getMessage());
 					if (Config.DEBUGMODE) {
 						ex.printStackTrace();
 					}
@@ -158,14 +158,14 @@ public class VersusPanel extends AbstractPanel {
 			} else if (button.equals(connectBtn)) {
 				String ip = iptxt.getText().trim();
 				if (ip.isEmpty()) {
-					statusLbl.setText("Please enter the host IP address.");
+					statusLbl.setText(nls.hostIpEmptyMsg);
 					return;
 				}
-				statusLbl.setText("Connecting to " + ip + "...");
+				statusLbl.setText(nls.connectingPrefix + ip + "...");
 				try {
 					new NetworkManager(ip, gameMode);
 				} catch (Throwable ex) {
-					statusLbl.setText("Could not connect: " + ex.getMessage());
+					statusLbl.setText(nls.connectFailedPrefix + ex.getMessage());
 					if (Config.DEBUGMODE) {
 						ex.printStackTrace();
 					}

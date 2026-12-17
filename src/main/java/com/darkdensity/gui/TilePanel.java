@@ -139,14 +139,12 @@ public class TilePanel extends JPanel {
 		Point world = toWorld(e.getX(), e.getY());
 		setHoveredTile(findTileAt(world.x, world.y));
 
+		// Select the topmost tile at this point; overlapping buildings below a
+		// unit must not swallow the unit selection or become a target.
 		ArrayList<Tile> clickedTiles = new ArrayList<Tile>();
-		for (Tile tile : tileManager.getAllTile()) {
-			if (tile.isDestroyed()) {
-				continue;
-			}
-			if (tile.contains(world.x - tile.getX(), world.y - tile.getY())) {
-				clickedTiles.add(tile);
-			}
+		Tile topmost = findTileAt(world.x, world.y);
+		if (topmost != null) {
+			clickedTiles.add(topmost);
 		}
 		if (SwingUtilities.isLeftMouseButton(e)) {
 			focusManager.focus(clickedTiles);

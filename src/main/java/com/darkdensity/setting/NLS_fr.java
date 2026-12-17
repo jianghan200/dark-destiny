@@ -1,48 +1,60 @@
 package com.darkdensity.setting;
+
 /**
- * 
-* @ClassName: NLS_zh_HK
-* @Description: Cantonese language file for the game
-* @author Team A1
-* @date 19 Mar 2014 16:19:31
+ * French language file for the game.
+ *
+ * @author Team A1
  */
 public class NLS_fr extends NLS {
-	public NLS_fr(){
-		soloBtn = "Seulement";
-		coopBtn = "Coop";
-		vsBtn = "Contre";
+	public NLS_fr() {
+		soloBtn = "Solo";
+		coopBtn = "Coopération";
+		vsBtn = "Versus";
 		startBtn = "Démarrer";
-		optionBtn = "Option";
-		backBtn = "Arrière";
+		optionBtn = "Options";
+		backBtn = "Retour";
 		exitBtn = "Quitter";
 		chatlbl = "Chat";
-		saveBtn = "Sauver";
+		saveBtn = "Enregistrer";
+		victoryLbl = "Victoire !";
+		defeatLbl = "Défaite";
+		returnToMenuBtn = "Retour au menu";
+		waitingForHostLbl = "En attente de l'hôte...";
+		waitingHostStartLbl = "En attente du démarrage par l'hôte...";
+		waitingConnectLbl = "En attente de connexion";
+		playerLbl = "Joueur";
+		serverIpLbl = "IP du serveur : ";
+		voiceTalkBtn = "Maintenir pour parler";
+		sendBtn = "Envoyer";
+		playerNameEmptyMsg = "Veuillez saisir un nom de joueur.";
+		hostIpEmptyMsg = "Veuillez saisir l'adresse IP de l'hôte.";
+		connectingPrefix = "Connexion à ";
+		hostFailedPrefix = "Impossible d'héberger : ";
+		connectFailedPrefix = "Impossible de se connecter : ";
 
 		// Setting page
 		teambtn_human = "Humain";
-		teambtn_zombie = "Zombi";
-		winningTime_lbl = "Temps de jeu: (Min)";
+		teambtn_zombie = "Zombie";
+		winningTime_lbl = "Temps de jeu : (Min)";
 		reveallbl = "Révéler";
 		revealfull = "Plein";
-		cheatlbl = "Tricher";
-		onlbl = "Sur";
+		cheatlbl = "Triche";
+		onlbl = "Oui";
 		difficultylbl = "Difficulté";
 		difficulty_easylbl = "Facile";
 		difficulty_normallbl = "Normal";
-		difficulty_hard = "Dar";
+		difficulty_hard = "Difficile";
 		difficlty_impossible = "Impossible";
-		
-		//multiplayer
-		createGamebtn = "Créez jeu";
-		iplbl = "IP:";
-		connectbtn ="Relier";
-		playernamelbl = "Nom de joueur:";
+
+		// multiplayer
+		createGamebtn = "Créer une partie";
+		iplbl = "IP :";
+		connectbtn = "Se connecter";
+		playernamelbl = "Nom du joueur :";
 		computerlbl = "Ordinateur";
-		
-		//Option 
-		languagelbl = "LRéglage de la langue";
+
+		// Option
+		languagelbl = "Langue";
 		colorBlind = "Mode daltonien";
 	}
-	// Application entry page + menu before entering game
-
 }

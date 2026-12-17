@@ -29,6 +29,8 @@ public class DestroyTileCommand extends CommandFactory implements Command {
 	public void execute() throws IOException, InstantiationException,
 			IllegalAccessException, ClassNotFoundException {
 		Tile t = tileManager.getTile((UUID) commandData.get("focusID"));
-		tileManager.removeTile(t);	
+		if (t != null) {
+			tileManager.removeTile(t);
+		}
 	}
 }
