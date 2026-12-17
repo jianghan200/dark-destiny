@@ -1,10 +1,7 @@
 package com.darkdensity.net.chat;
 
 import java.io.IOException;
-import java.net.DatagramPacket;
-import java.net.InetAddress;
-import java.net.MulticastSocket;
-import java.net.UnknownHostException;
+import java.net.*;
 
 import java.util.*;
 
@@ -29,15 +26,39 @@ public class ChatManager {
 	private Cheat cheat;
 	private CommandPool commandPool;
 	private CommandFactory commandFactory;
+	private InetAddress broadcastAddress = null;
 
 	public ChatManager() {
 		//Create a UDP multicast object
 		cheat = new Cheat();
+
 		try {
+
+			System.setProperty("java.net.preferIPv4Stack", "true");
+
+			//因为该MulticastSocket对象需要接收，所以有指定端口
 			mcastSocket = new MulticastSocket(Config.CHAT_PORT);
 			ttl = mcastSocket.getTimeToLive();
-			mcastSocket.joinGroup(InetAddress.getByName(Config.CHAT_GROUP));
+
+			Enumeration e = NetworkInterface.getNetworkInterfaces();
+			while (e.hasMoreElements()) {
+				NetworkInterface n = (NetworkInterface) e.nextElement();
+				Enumeration ee = n.getInetAddresses();
+				while (ee.hasMoreElements()) {
+					InetAddress i = (InetAddress) ee.nextElement();
+					if (i.isSiteLocalAddress() && !i.isAnyLocalAddress() && !i.isLinkLocalAddress()
+							&& !i.isLoopbackAddress() && !i.isMulticastAddress()) {
+						mcastSocket.setNetworkInterface(NetworkInterface.getByName(n.getName()));
+					}
+				}
+			}
+
+			broadcastAddress = InetAddress.getByName(Config.CHAT_GROUP);
+			//将该socket加入指定的多点广播地址
+			mcastSocket.joinGroup(broadcastAddress);
 			commandFactory = new CommandFactory();
+
+
 		} catch (IOException e) {
 			// TODO Auto-generated catch block
 			if (Config.DEBUGMODE) {

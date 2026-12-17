@@ -164,8 +164,8 @@ public class Config {
 
 	// Network
 	public static Boolean IS_SERVER = true;
-	public static final int CHAT_PORT = 5000;
-	public static final String CHAT_GROUP = "225.4.5.6";
+	public static final int CHAT_PORT = 30000;
+	public static final String CHAT_GROUP = "225.4.3.2";//D clas ip address, used for multiple boardcast
 	public static boolean IS_NETWORK_MODE = false;
 
 	public static final int FRAMES_PER_SECOND = 96;
