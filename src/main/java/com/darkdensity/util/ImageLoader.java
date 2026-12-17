@@ -42,7 +42,6 @@ public class ImageLoader {
 			if(!dir.exists()){
 				System.err.println("Can not find "+filePath);
 			}else{
-				System.out.println("Find image "+filePath);
 			}
 			
 			

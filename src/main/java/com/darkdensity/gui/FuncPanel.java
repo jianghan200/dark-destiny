@@ -32,12 +32,14 @@ import com.darkdensity.util.ImageLoader;
 * @author Team A1 - Ting Yuen Lam
 */
 public class FuncPanel extends AbstractPanel implements MouseMotionListener{	
-	private JButton buildBtn, bBtn, cBtn, smallBarricadeBtn, largeBarricadeBtn;
+	private JButton buildBtn, smallBarricadeBtn, largeBarricadeBtn;
 	
 	private GameWorld gameWorld;
 	private FocusManager focusManager;
 	private JPanel objectPanel;
-	private Image buildIcon, funcPanel, moreIcon, smallBarricadeIcon, largeBarricadeIcon;
+	private Image buildIcon, funcPanel, smallBarricadeIcon, largeBarricadeIcon;
+	private int slotWidth;
+	private int slotHeight;
 	
 	/**
 	 * 
@@ -51,18 +53,17 @@ public class FuncPanel extends AbstractPanel implements MouseMotionListener{
 		super(frame);
 		buildIcon = ImageLoader.loadImage(Config.FUNC_PANEL_BUILDICON);
 		funcPanel = ImageLoader.loadImage(Config.FUNC_PANEL_BG);
-		moreIcon = ImageLoader.loadImage(Config.FUNC_PANEL_MOREICON);
 		smallBarricadeIcon = ImageLoader.loadImage(Config.FUNC_PANEL_SMALLBARRICADEICON);
 		largeBarricadeIcon = ImageLoader.loadImage(Config.FUNC_PANEL_LARGEBARRICADEICON);
-		setSize(funcPanel.getWidth(null) * 3, funcPanel.getHeight(null) * 2);// set the size
+		slotWidth = funcPanel.getWidth(null);
+		slotHeight = funcPanel.getHeight(null) / 3;
+		setSize(slotWidth, slotHeight);
 		setVisible(true);
 		setLayout(null);
 		setOpaque(false);
 		
 		// add button
 		buildBtn = new JButton();		
-		bBtn = new JButton();
-		cBtn = new JButton();
 		smallBarricadeBtn = new JButton();
 		largeBarricadeBtn = new JButton();
 		
@@ -70,10 +71,9 @@ public class FuncPanel extends AbstractPanel implements MouseMotionListener{
 		objectPanel = new JPanel();
 		objectPanel.setLayout(null);
 		objectPanel.setSize(100, 200);
-		objectPanel.setLocation(funcPanel.getWidth(null), 0);
+		objectPanel.setLocation(slotWidth, 0);
 		objectPanel.setVisible(false);
-		objectPanel.setOpaque(true);
-		objectPanel.setBackground(new Color(255, 255, 255, 0));
+		objectPanel.setOpaque(false);
 		
 		//initial small barricade
 		SmallBarricade tmpSmallBarricade = new SmallBarricade();
@@ -105,30 +105,14 @@ public class FuncPanel extends AbstractPanel implements MouseMotionListener{
 		buildBtn.setVisible(true);
 		buildBtn.setToolTipText("Build Function");
 		
-		bBtn.setIcon(new ImageIcon(moreIcon));
-		bBtn.setLocation(13, 57);
-		bBtn.setSize(40, 40);
-		bBtn.setVisible(true);
-		
-		cBtn.setIcon(new ImageIcon(moreIcon));
-		cBtn.setLocation(13, 104);
-		cBtn.setSize(40, 40);
-		cBtn.setVisible(true);
-		
 		buildBtn.addMouseMotionListener(this);
-		bBtn.addMouseMotionListener(this);
-		cBtn.addMouseMotionListener(this);
 		
 		initButton(buildBtn,null);
-		initButton(bBtn,null);
-		initButton(cBtn,null);
 		initButton(smallBarricadeBtn,null);
 		initButton(largeBarricadeBtn,null);
 		
 		add(objectPanel);
 		add(buildBtn);
-		add(bBtn);
-		add(cBtn);
 		
 		this.addMouseMotionListener(this);
 		
@@ -137,7 +121,16 @@ public class FuncPanel extends AbstractPanel implements MouseMotionListener{
 			@Override
 			public void actionPerformed(ActionEvent e) {
 				frame.requestFocusInWindow();
-				objectPanel.setVisible(!objectPanel.isVisible());
+				boolean show = !objectPanel.isVisible();
+				objectPanel.setVisible(show);
+				if (show) {
+					setSize(slotWidth + objectPanel.getWidth(),
+							Math.max(slotHeight, objectPanel.getHeight()));
+				} else {
+					setSize(slotWidth, slotHeight);
+				}
+				revalidate();
+				repaint();
 			}
 		});
 		
@@ -145,7 +138,7 @@ public class FuncPanel extends AbstractPanel implements MouseMotionListener{
 			@Override
 			public void actionPerformed(ActionEvent e) {
 				frame.requestFocusInWindow();
-				objectPanel.setVisible(false);
+				hideObjectPanel();
 				BuildPanel buildPanel = gameWorld.getBuildPanel();
 				buildPanel.setBarricade(BarricadeClass.SmallBarricade);
 				buildPanel.setVisible(true);
@@ -157,7 +150,7 @@ public class FuncPanel extends AbstractPanel implements MouseMotionListener{
 			@Override
 			public void actionPerformed(ActionEvent e) {
 				frame.requestFocusInWindow();
-				objectPanel.setVisible(false);
+				hideObjectPanel();
 				BuildPanel buildPanel = gameWorld.getBuildPanel();
 				buildPanel.setBarricade(BarricadeClass.LargerBarricade);
 				buildPanel.setVisible(true);
@@ -166,6 +159,13 @@ public class FuncPanel extends AbstractPanel implements MouseMotionListener{
 		});
 	}
 	
+	private void hideObjectPanel() {
+		objectPanel.setVisible(false);
+		setSize(slotWidth, slotHeight);
+		revalidate();
+		repaint();
+	}
+
 	/**
 	 * 
 	* @Title: setGameWorld 
@@ -195,7 +195,10 @@ public class FuncPanel extends AbstractPanel implements MouseMotionListener{
 	@Override
 	public void paintComponent(Graphics g) {
 		Graphics2D g2d = (Graphics2D) g;
-		g2d.drawImage(funcPanel, 0, 0, this);
+		// Only the first slot of the panel art is used now that the two
+		// placeholder "More.." buttons are gone.
+		g2d.drawImage(funcPanel, 0, 0, slotWidth, slotHeight, 0, 0, slotWidth,
+				slotHeight, this);
 	}
 
 	@Override

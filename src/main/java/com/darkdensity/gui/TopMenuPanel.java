@@ -94,12 +94,16 @@ public class TopMenuPanel extends AbstractPanel {
 	 */
 	public void update(long elapsedtime) { // 1000 millisecond = 1 second
 		leftTime = GameWorld.getTimeLeft();
-		int leftMinute = (int) (leftTime/(1000*60));
-		int leftSecond = (int) (leftTime/1000-leftMinute*60);
-		if( leftMinute <= 0 && leftSecond <= 0 )
+		if (leftTime <= 0) {
+			lblTime.setText("00:00");
 			GameWorld.setWinningTeam(PlayerRole.SURVIVOR);
-		else{
-			lblTime.setText(String.valueOf((leftMinute/10==0)?"0"+leftMinute:leftMinute) + ":" + String.valueOf((leftSecond/10==0)?"0"+leftSecond:leftSecond));
+		} else {
+			// Round up so 09:59.9 is still displayed as 10:00 and the game
+			// does not end a whole second early.
+			int totalSeconds = (int) Math.ceil(leftTime / 1000.0);
+			int leftMinute = totalSeconds / 60;
+			int leftSecond = totalSeconds % 60;
+			lblTime.setText(String.format("%02d:%02d", leftMinute, leftSecond));
 		}
 		Team team = GameWorld.getTeam(Config.PLAYER_ROLE);
 		lblFood.setText(String.valueOf(team.getFood()));

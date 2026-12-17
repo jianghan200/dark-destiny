@@ -177,9 +177,14 @@ public abstract class Sprite extends Tile {
 				timerCounter += elapsedTime;
 				if (timerCounter > Config.UPDATE_PROGRESS_ELAPSEDTIME) {
 					timerCounter = 0;
-					tileManager.updateTileProgress(targetTile.getUUID(),
-							(role == PlayerRole.SURVIVOR) ? this.attack
-									: -this.attack);
+					// Only the authoritative server generates damage and
+					// scavenging progress; clients receive the result as
+					// broadcast UpdateProgressCommands.
+					if (Config.IS_SERVER) {
+						tileManager.updateTileProgress(targetTile.getUUID(),
+								(role == PlayerRole.SURVIVOR) ? this.attack
+										: -this.attack);
+					}
 				}
 				return;
 			}

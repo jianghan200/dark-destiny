@@ -212,13 +212,15 @@ public class FocusManager {
 		for (Tile tile : focusingTile) {
 			if (tile instanceof Sprite && ((Sprite) tile).getRole() == Config.PLAYER_ROLE) {
 				if (targets.size() == 0) {
-					move((Sprite) tile, p.x, p.y);
 					((Sprite) tile).setTargetTile(null);
+					move((Sprite) tile, p.x, p.y, null);
 				} else {
-					((Sprite) tile).setTargetTile(targets.get(0));
-					move((Sprite) tile, targets.get(0).getX()
-							+ targets.get(0).getTileWidth() / 2, targets.get(0)
-							.getY() + targets.get(0).getTileHeight() / 2);
+					Tile target = targets.get(0);
+					((Sprite) tile).setTargetTile(target);
+					move((Sprite) tile, target.getX()
+							+ target.getTileWidth() / 2,
+							target.getY() + target.getTileHeight() / 2,
+							target);
 				}
 			}
 		}
@@ -266,10 +268,18 @@ public class FocusManager {
 	 * @throws
 	 */
 	public void move(Sprite sprite, int x, int y) {
+		move(sprite, x, y, null);
+	}
 
+	/**
+	 * Orders a sprite to a point. The optional target tile is replicated so
+	 * the authoritative server copy can begin attacking/scavenging as well.
+	 */
+	public void move(Sprite sprite, int x, int y, Tile target) {
 		commandFactory.setPointX(x);
 		commandFactory.setPointY(y);
 		commandFactory.setFocusID(sprite.getUUID());
+		commandFactory.setTargetID(target == null ? null : target.getUUID());
 		commandFactory.createCommand("MoveCommand");
 	}
 

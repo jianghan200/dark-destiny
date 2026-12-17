@@ -1,6 +1,5 @@
 package com.darkdensity.net.lobby;
 
-import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.net.ServerSocket;
@@ -68,8 +67,6 @@ public class GameLobbyServer extends GameLobby {
 	}
 
 	private Runnable gameLobbyRunnable = new Runnable() {
-		DataInputStream dataInputStream;
-
 		@Override
 		public void run() {
 			try {

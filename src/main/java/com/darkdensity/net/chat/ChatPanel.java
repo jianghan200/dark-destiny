@@ -116,7 +116,6 @@ public class ChatPanel extends JPanel implements KeyListener {
 		try {
 			if (!message.isEmpty()) {
 				// If the input message is a cheat, trigger cheat and return
-				System.out.println("Cheat size: " + cheat.size());
 				String cheatCommandName = cheat.get(message);
 				if (cheatCommandName != null && commandPool != null
 						&& Config.IS_CHEAT_ALLOWED) {

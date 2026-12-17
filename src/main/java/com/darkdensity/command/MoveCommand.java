@@ -33,6 +33,14 @@ public class MoveCommand extends CommandFactory implements Command {
 			t = tileManager.getZombie((UUID) commandData.get("focusID"));
 		}
 		if(t != null){
+			UUID targetId = (UUID) commandData.get("targetID");
+			if (targetId != null) {
+				Tile target = tileManager.getTile(targetId);
+				t.setTargetTile(target != null && !target.isDestroyed()
+						? target : null);
+			} else {
+				t.setTargetTile(null);
+			}
 			t.setDestination((Integer) commandData.get("pointX"), (Integer) commandData.get("pointY"));
 		}
 	}

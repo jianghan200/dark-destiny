@@ -72,11 +72,13 @@ public abstract class Survivor extends Sprite {
 		if (target != null) {
 			targetTile = target;
 			if (isTouched(target)) {
-				tileManager.moveSpriteByAi(this, getX(), getY());
+				tileManager.moveSpriteByAi(this, getX(), getY(),
+						target.getUUID());
 			} else {
 				tileManager.moveSpriteByAi(this,
 						target.getX() + target.getTileWidth() / 2,
-						target.getY() + target.getTileHeight() / 2);
+						target.getY() + target.getTileHeight() / 2,
+						target.getUUID());
 			}
 		}
 	}

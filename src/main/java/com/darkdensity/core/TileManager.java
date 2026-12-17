@@ -575,7 +575,6 @@ public class TileManager {
 	* @throws
 	 */
 	private void initBuilding() throws FileNotFoundException, IOException {
-		System.out.println("=====init building=====");
 		try (FileReader reader = new FileReader(Config.JSON_PATH + "buildings.json")) {
 			JsonArray buildings = JsonParser.parseReader(reader).getAsJsonArray();
 			for (JsonElement element : buildings) {
@@ -626,7 +625,6 @@ public class TileManager {
 	* @throws
 	 */
 	public void generateBuildingResource(UUID uuid) {
-		System.out.println("=====gen resource=====");
 		commandFactory.setFocusID(uuid);
 		int food = (int) (30 + Math.random() * 20);
 		int wood = (int) (30 + Math.random() * 20);
@@ -665,9 +663,14 @@ public class TileManager {
 
 	/** Orders an AI-controlled unit to move and broadcasts that order. */
 	public void moveSpriteByAi(Sprite sprite, int x, int y) {
+		moveSpriteByAi(sprite, x, y, null);
+	}
+
+	public void moveSpriteByAi(Sprite sprite, int x, int y, UUID targetId) {
 		commandFactory.setFocusID(sprite.getUUID());
 		commandFactory.setPointX(x);
 		commandFactory.setPointY(y);
+		commandFactory.setTargetID(targetId);
 		commandFactory.createCommand("MoveCommand");
 	}
 
@@ -730,7 +733,6 @@ public class TileManager {
 	 */
 	public void generateZombie() {
 		Point tmpPoint = GridMapManager.gridMap.getZombieBasePoint();
-		System.out.println("Zombie base pt: "+ tmpPoint.x + " Y: " + tmpPoint.y );
 		createSprite("Zombie1", tmpPoint.x * 16, tmpPoint.y * 16);	
 	}
 	
