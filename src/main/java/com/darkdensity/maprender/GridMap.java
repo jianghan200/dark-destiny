@@ -4,9 +4,14 @@ import java.awt.Point;
 import java.io.FileNotFoundException;
 import java.io.FileReader;
 import java.io.IOException;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Random;
+import java.util.Set;
 
 import com.darkdensity.core.GridMapManager;
 import com.darkdensity.setting.Config;
@@ -34,6 +39,7 @@ public class GridMap {
 	private static boolean completed = false;
 	private static int maxTileX = 0;
 	private static int maxTileY = 0;
+	private static Set<Point> reachable = new HashSet<Point>();
 
 	/**
 	 * 
@@ -114,11 +120,73 @@ public class GridMap {
 	* @throws
 	 */
 	public Point getRandomPoint() {
-		Random random = new Random();
-		Object[] pArr = (Object[]) map.keySet().toArray();
-		int randInt = random.nextInt(pArr.length);
-		return (Point) pArr[randInt];
+		return getRandomPoint(new Random());
+	}
 
+	/**
+	 * Picks a deterministic random road cell using the supplied random
+	 * generator. The candidate list is sorted so that every peer choosing from
+	 * the same seed selects the same cell.
+	 */
+	public Point getRandomPoint(Random random) {
+		Collection<Point> candidates = reachable.isEmpty() ? map.keySet()
+				: reachable;
+		ArrayList<Point> points = new ArrayList<Point>(candidates);
+		Collections.sort(points, (a, b) -> a.x != b.x
+				? Integer.compare(a.x, b.x) : Integer.compare(a.y, b.y));
+		return points.get(random.nextInt(points.size()));
+	}
+
+	/**
+	 * Finds all road cells connected to the survivor starting area. Units and
+	 * random spawns must stay in this component or they would be unable to
+	 * meet. The graph treats orthogonal neighbors as connected, matching the
+	 * movement rules where diagonal steps require both adjacent cells.
+	 */
+	private static void computeReachable() {
+		reachable = new HashSet<Point>();
+		if (map == null || map.isEmpty()) {
+			return;
+		}
+		Point seed = map.containsKey(new Point(218, 101)) ? new Point(218, 101)
+				: map.keySet().iterator().next();
+		ArrayDeque<Point> queue = new ArrayDeque<Point>();
+		reachable.add(seed);
+		queue.add(seed);
+		int[][] directions = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+		while (!queue.isEmpty()) {
+			Point current = queue.poll();
+			for (int[] direction : directions) {
+				Point next = new Point(current.x + direction[0],
+						current.y + direction[1]);
+				if (map.containsKey(next) && reachable.add(next)) {
+					queue.add(next);
+				}
+			}
+		}
+	}
+
+	/** Whether the cell is part of the main connected road network. */
+	public static boolean isReachable(int tileX, int tileY) {
+		return reachable.contains(new Point(tileX, tileY));
+	}
+
+	private static Point findClosestReachableTile(int tileX, int tileY) {
+		Point best = null;
+		long bestDistance = Long.MAX_VALUE;
+		for (Point point : reachable) {
+			long dx = point.x - tileX;
+			long dy = point.y - tileY;
+			long distance = dx * dx + dy * dy;
+			if (distance < bestDistance
+					|| (distance == bestDistance && best != null
+							&& (point.x < best.x || (point.x == best.x
+									&& point.y < best.y)))) {
+				bestDistance = distance;
+				best = point;
+			}
+		}
+		return best;
 	}
 	/**
 	 * 
@@ -268,7 +336,17 @@ public class GridMap {
 	 */
 	public Point getClosestPoint(int x, int y) {
 		Point origin = GridMapManager.pxToTile(x, y);
-		Point best = findNearestWalkableTile(origin.x, origin.y);
+		Point best = null;
+		if (!reachable.isEmpty()) {
+			if (reachable.contains(origin)) {
+				best = origin;
+			} else {
+				best = findClosestReachableTile(origin.x, origin.y);
+			}
+		}
+		if (best == null) {
+			best = findNearestWalkableTile(origin.x, origin.y);
+		}
 		if (best == null) {
 			return null;
 		}

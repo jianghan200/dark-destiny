@@ -175,6 +175,11 @@ public class Config {
 	public static Boolean IS_COLOR_BLIND_MODE = true;
 	public static boolean IS_CHEAT_ALLOWED = true;
 
+	// Simulation flags used by solo/network games.
+	public static long GAME_SEED = 0L;
+	public static boolean AI_SURVIVOR = false;
+	public static boolean AI_ZOMBIE = true;
+
 	/** Zombie spawning interval for the selected difficulty. */
 	public static long getZombieGenerationInterval() {
 		switch (DIFFICULTY) {

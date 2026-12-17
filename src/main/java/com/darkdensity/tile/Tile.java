@@ -1,5 +1,7 @@
 package com.darkdensity.tile;
 
+import com.darkdensity.setting.Config;
+
 import java.awt.Component;
 import java.awt.Point;
 import java.awt.event.MouseEvent;
@@ -260,10 +262,13 @@ public abstract class Tile extends JComponent implements MouseListener, MouseMot
 	public abstract void progressUpdate(int n);
 	
 	public void destroyTile() {
-		if(this instanceof Sprite){
+		if(this instanceof Sprite && Config.IS_SERVER){
 			((Sprite)this).die_sound();
 		}
-		tileManager.DestroyTile(this.getUUID());
+		// Clients learn about the removal from the server's DestroyTileCommand.
+		if (Config.IS_SERVER) {
+			tileManager.DestroyTile(this.getUUID());
+		}
 	}
 //	public void paintComponents(Graphics g) {
 ////		super.paintComponents(g);

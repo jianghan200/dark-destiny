@@ -2,152 +2,97 @@ package com.darkdensity.core;
 
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 import com.darkdensity.command.Command;
 import com.darkdensity.factory.CommandFactory;
-import com.darkdensity.net.core.GameServer;
-import com.darkdensity.net.core.NetConstant;
 import com.darkdensity.net.core.Packet;
 import com.darkdensity.setting.Config;
 
 /**
- * 
-* @ClassName: CommandPool
-* @Description: Class for handling the command
-* @author Team A1 - Ting Yuen Lam
+ * Thread-safe queue of commands. The Swing game loop drains it on the event
+ * dispatch thread each tick. Commands created during a live multiplayer game
+ * are also broadcast; commands created while the world is still loading stay
+ * local so every peer can rebuild the same initial state deterministically.
  */
 public class CommandPool {
-	//command to be executed
-	private ArrayList<Command> commandPool;
-	//commands that is executing
-	private ArrayList<Command> executingCommand;
-	//commands that has been executed
-	private ArrayList<Command> executedCommand;
-	
-	private GameWorld gameWorld;
-	private NetworkManager networkManager;
-	private GameServer gameServer;
-	private boolean isMultiplayer;
-	private boolean isServer;
+	private final Queue<Command> commandPool = new ConcurrentLinkedQueue<Command>();
 
-	/**
-	* <p>Title: </p> 
-	* <p>Description: </p>
-	* @param gameWorld Construct with game world
-	 */
+	private final GameWorld gameWorld;
+	private NetworkManager networkManager;
+	private volatile boolean isMultiplayer;
+	private volatile boolean isServer;
+
 	public CommandPool(GameWorld gameWorld) {
-		commandPool = new ArrayList<Command>();
 		this.gameWorld = gameWorld;
 	}
 
-	/**
-	 * 
-	* @Title: setNetworkManager 
-	* @Description: Set the network manger
-	* @param @param networkManager
-	* @return void    
-	* @throws
-	 */
 	public void setNetworkManager(NetworkManager networkManager) {
-		this.networkManager = gameWorld.getNetworkManager();
-
-		isMultiplayer = !(networkManager == null);
-		if (isMultiplayer) {
-			this.isServer = networkManager.getServerSocket() != null;
-		}
+		this.networkManager = networkManager;
+		this.isMultiplayer = networkManager != null;
+		this.isServer = networkManager != null
+				&& networkManager.getServerSocket() != null;
 	}
 
-	/**
-	 * 
-	* @Title: getCommandPool 
-	* @Description: get the command pool
-	* @param @return 
-	* @return ArrayList<Command>    
-	* @throws
-	 */
+	/** Snapshot of pending commands, mainly for debugging. */
 	public ArrayList<Command> getCommandPool() {
-		return commandPool;
+		return new ArrayList<Command>(commandPool);
 	}
 
-	/**
-	 * 
-	* @Title: setCommandPool 
-	* @Description: set the command pool
-	 */
-	public void setCommandPool(ArrayList<Command> commandPool) {
-		this.commandPool = commandPool;
-	}
-
-	/**
-	* @Title: addCommand 
-	* @Description: add command and send it through network
-	* @param @param command
-	* @return void    
-	* @throws
-	 */
 	public void addCommand(Command command) {
-		if (isMultiplayer) {
-			Packet packet = ((CommandFactory) command).pack(Config.PLAYER_NAME);
-			if (isServer) {
-				networkManager.getGameServer().sendNetworkCommand(packet);
-			} else {
-				networkManager.sendNetworkCommand(packet);
+		if (command == null) {
+			return;
+		}
+		if (isMultiplayer && gameWorld.isRunning()) {
+			Packet packet = ((CommandFactory) command)
+					.pack(Config.PLAYER_NAME);
+			try {
+				if (isServer) {
+					networkManager.getGameServer().sendNetworkCommand(packet);
+				} else {
+					networkManager.sendNetworkCommand(packet);
+				}
+			} catch (RuntimeException e) {
+				if (Config.DEBUGMODE) {
+					e.printStackTrace();
+				}
 			}
 		}
-
 		commandPool.add(command);
 	}
 
-	/**
-	 * 
-	* @Title: addNetworkCommand 
-	* @Description: add an networking command in command pool
-	* @param packet a packet of commands
-	* @return void    
-	* @throws
-	 */
 	public void addNetworkCommand(Packet packet) {
-		//if is himself,ignore 
+		// A client ignores its own rebroadcast; it already queued that command.
 		if (packet.getSenderName().equals(Config.PLAYER_NAME)) {
 			return;
 		}
 		try {
-			CommandFactory commandFactory = gameWorld.getCommandFactory();
-			Command command = commandFactory.unpack(packet);
-			commandPool.add(command);
-
-			this.execute(); //heiyin added at 355
+			// Use a dedicated decoder: the shared factory's commandData is
+			// mutated on the EDT while this runs on a network thread.
+			CommandFactory decoder = new CommandFactory();
+			decoder.setGameWorld(gameWorld);
+			decoder.setGridMap(gameWorld.getGridMap());
+			Command command = decoder.unpack(packet);
+			if (command != null) {
+				commandPool.add(command);
+			}
 		} catch (Throwable t) {
-			t.printStackTrace();
-			System.out
-					.println("error in adding networking command in command pool");
+			if (Config.DEBUGMODE) {
+				t.printStackTrace();
+			}
 		}
-
 	}
 
-	/**
-	 * 
-	* @Title: execute 
-	* @Description: Execute the command in the command pool
-	* @param @throws IOException
-	* @param @throws InstantiationException
-	* @param @throws IllegalAccessException
-	* @param @throws ClassNotFoundException
-	* @return void    
-	* @throws
-	 */
 	public void execute() throws IOException, InstantiationException,
 			IllegalAccessException, ClassNotFoundException {
-		executingCommand = new ArrayList<Command>(commandPool);
-		commandPool.clear();
-		executedCommand = new ArrayList<Command>();
-		for (Command command : executingCommand) {
-		//	System.out.println("executing: "+command.getClass().getName());
-			command.execute();
-			executedCommand.add(command);
+		ArrayList<Command> batch = new ArrayList<Command>();
+		Command command;
+		while ((command = commandPool.poll()) != null) {
+			batch.add(command);
 		}
-		executingCommand.removeAll(executedCommand);
-		executedCommand.clear();
+		for (Command pending : batch) {
+			pending.execute();
+		}
 	}
 }

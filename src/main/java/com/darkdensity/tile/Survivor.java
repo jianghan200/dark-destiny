@@ -5,7 +5,6 @@ import java.io.IOException;
 import com.darkdensity.core.GameWorld;
 import com.darkdensity.player.Team;
 import com.darkdensity.setting.Config;
-import com.darkdensity.setting.Constant.GameMode;
 import com.darkdensity.setting.Constant.PlayerRole;
 import com.darkdensity.sound.Sound;
 
@@ -44,8 +43,7 @@ public abstract class Survivor extends Sprite {
 	}
 
 	private boolean isAiControlled() {
-		return GameWorld.getGameMode() == GameMode.SOLO
-				&& Config.PLAYER_ROLE == PlayerRole.ZOMBIE;
+		return Config.IS_SERVER && Config.AI_SURVIVOR;
 	}
 
 	private void updateAi() {
@@ -73,14 +71,9 @@ public abstract class Survivor extends Sprite {
 
 		if (target != null) {
 			targetTile = target;
-			try {
-				setDestination(target.getX() + target.getTileWidth() / 2,
-						target.getY() + target.getTileHeight() / 2);
-			} catch (IOException e) {
-				if (Config.DEBUGMODE) {
-					e.printStackTrace();
-				}
-			}
+			tileManager.moveSpriteByAi(this,
+					target.getX() + target.getTileWidth() / 2,
+					target.getY() + target.getTileHeight() / 2);
 		}
 	}
 

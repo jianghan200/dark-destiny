@@ -4,8 +4,11 @@ import java.awt.Point;
 import java.io.FileNotFoundException;
 import java.io.FileReader;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.Random;
 import java.util.UUID;
 
 import javax.swing.SwingUtilities;
@@ -68,6 +71,7 @@ public class TileManager {
 	private FocusManager focusManager;
 	private CommandFactory commandFactory;
 	private TileManagerState state;
+	private Random initRandom;
 
 	/**
 	 * 
@@ -116,16 +120,17 @@ public class TileManager {
 	* @throws
 	 */
 	private void initSprite() throws IOException {
-		System.out.println("=====init sprite=====");
-		createSprite("Survivor1", 218 * 16, 101 * 16);
-
-		createSprite("Survivor2", 220 * 16, 106 * 16);
-
+		initRandom = new Random(Config.GAME_SEED);
+		createSpriteWithId("Survivor1", 218 * 16, 101 * 16,
+				deterministicId("survivor-1"));
+		createSpriteWithId("Survivor2", 220 * 16, 106 * 16,
+				deterministicId("survivor-2"));
 		for (int i = 0; i < 10; i++) {
-			Point tmpPoint = GridMapManager.gridMap.getRandomPoint();
-			createSprite("Zombie1", tmpPoint.x * 16, tmpPoint.y * 16);
+			Point tmpPoint = GridMapManager.gridMap
+					.getRandomPoint(initRandom);
+			createSpriteWithId("Zombie1", tmpPoint.x * 16, tmpPoint.y * 16,
+					deterministicId("zombie-initial-" + i));
 		}
-
 	}
 
 	/**
@@ -573,7 +578,8 @@ public class TileManager {
 				commandFactory.setBuildingName("building_"
 						+ building.get("id").getAsInt());
 				commandFactory.setTileName("Building");
-				commandFactory.setFocusID(UUID.randomUUID());
+				int id = building.get("id").getAsInt();
+				commandFactory.setFocusID(deterministicId("building-" + id));
 				commandFactory.createCommand("BuildingCommand");
 			}
 		}
@@ -588,9 +594,19 @@ public class TileManager {
 	* @throws
 	 */
 	private void initBuildingResource() {
-		System.out.println("=====init resource=====");
-		for (Building building : buildings.values()) {
-			generateBuildingResource(building.getUUID());
+		Random resourceRandom = new Random(
+				Config.GAME_SEED ^ 0x9E3779B97F4A7C15L);
+		ArrayList<Building> ordered = new ArrayList<Building>(
+				buildings.values());
+		ordered.sort(Comparator.comparing(b -> b.getUUID().toString()));
+		for (Building building : ordered) {
+			commandFactory.setFocusID(building.getUUID());
+			int food = 30 + resourceRandom.nextInt(20);
+			int wood = 30 + resourceRandom.nextInt(20);
+			int iron = 20 + resourceRandom.nextInt(20);
+			int survivor = resourceRandom.nextInt(3);
+			commandFactory.setResourse(food, wood, iron, survivor);
+			commandFactory.createCommand("GenernateResourceCommand");
 		}
 	}
 
@@ -624,11 +640,28 @@ public class TileManager {
 	* @throws
 	 */
 	public void createSprite(String sprite, int x, int y) {
+		createSpriteWithId(sprite, x, y, UUID.randomUUID());
+	}
+
+	private void createSpriteWithId(String sprite, int x, int y, UUID id) {
 		commandFactory.setPointX(x);
 		commandFactory.setPointY(y);
 		commandFactory.setTileName(sprite);
-		commandFactory.setFocusID(UUID.randomUUID());
+		commandFactory.setFocusID(id);
 		commandFactory.createCommand("CreateCommand");
+	}
+
+	private static UUID deterministicId(String name) {
+		return UUID.nameUUIDFromBytes(
+				("darkdestiny-" + name).getBytes(StandardCharsets.UTF_8));
+	}
+
+	/** Orders an AI-controlled unit to move and broadcasts that order. */
+	public void moveSpriteByAi(Sprite sprite, int x, int y) {
+		commandFactory.setFocusID(sprite.getUUID());
+		commandFactory.setPointX(x);
+		commandFactory.setPointY(y);
+		commandFactory.createCommand("MoveCommand");
 	}
 
 	/**

@@ -49,26 +49,17 @@ public class ScavengeCommand extends CommandFactory implements Command {
 			}
 		}
 
-		// serve will generate building command
+		// The server will make the building restock after a random delay.
 		if (Config.IS_SERVER) {
-
-			Runnable runnable = new Runnable() {
-				@Override
-				public void run() {
-					try {
-						Thread.sleep(Constant.getResourceGenerateTime());
-						tileManager.generateBuildingResource((UUID) commandData
-								.get("focusID"));
-					} catch (InterruptedException e) {
-						if (Config.DEBUGMODE) {
-							e.printStackTrace();
-						}
-					}
-
-				}
-			};
-			Thread t = new Thread(runnable);
-			t.start();
+			final UUID buildingId = (UUID) commandData.get("focusID");
+			long delay = Math.max(0L, Constant.getResourceGenerateTime());
+			javax.swing.Timer restockTimer = new javax.swing.Timer(
+					(int) Math.min(Integer.MAX_VALUE, delay), e -> {
+						((javax.swing.Timer) e.getSource()).stop();
+						tileManager.generateBuildingResource(buildingId);
+					});
+			restockTimer.setRepeats(false);
+			restockTimer.start();
 		}
 	}
 }

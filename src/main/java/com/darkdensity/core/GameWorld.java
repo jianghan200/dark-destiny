@@ -171,6 +171,9 @@ public class GameWorld extends JLayeredPane {
 		if (gameMode == GameMode.SOLO) {
 			Config.IS_NETWORK_MODE = false;
 			Config.IS_SERVER = true;
+			Config.AI_SURVIVOR = Config.PLAYER_ROLE == PlayerRole.ZOMBIE;
+			Config.AI_ZOMBIE = Config.PLAYER_ROLE != PlayerRole.ZOMBIE;
+			Config.GAME_SEED = new java.util.Random().nextLong();
 		}
 		if (GameCore.mu != null) {
 			GameCore.mu.setMusicStop();
@@ -193,12 +196,9 @@ public class GameWorld extends JLayeredPane {
 		commandPool = new CommandPool(this);
 
 		commandFactory = new CommandFactory();
-		// set commond factory when when is solo mode
-		if (gameMode == GameMode.SOLO) {
-			commandFactory.setGameWorld(this);
-			commandFactory.setGridMap(gridMapManager.gridMap);
-			commandFactory.setCommandPool(commandPool);
-		}
+		commandFactory.setGameWorld(this);
+		commandFactory.setGridMap(gridMapManager.gridMap);
+		commandFactory.setCommandPool(commandPool);
 
 		tileManager.setCommandFactory(commandFactory);
 		focusManager.setCommandFactory(commandFactory);
@@ -360,13 +360,13 @@ public class GameWorld extends JLayeredPane {
 		zombieGenerationTimer += elapsedTime;
 		// Generate zombies every X seconds.
 		long zombieInterval = Config.getZombieGenerationInterval();
-		if (zombieGenerationTimer > zombieInterval) {
+		if (Config.IS_SERVER && zombieGenerationTimer > zombieInterval) {
 			tileManager.generateZombie();
 			zombieGenerationTimer -= zombieInterval;
 		}
 
 		// Implement the food consumption logic in survivor team.
-		if (Config.IS_NETWORK_MODE || Config.IS_SERVER) {
+		if (Config.IS_SERVER) {
 			consumeFoodTimer += elapsedTime;
 			if (consumeFoodTimer > Config.CONSUME_FOOD_TIMER) {
 				commandFactory.createCommand("ConsumeFoodCommand");
@@ -389,7 +389,8 @@ public class GameWorld extends JLayeredPane {
 				e.printStackTrace();
 			}
 		}
-		if (winningTeam == null && tileManager.getAliveSurvivors().isEmpty()) {
+		if (Config.IS_SERVER && winningTeam == null
+				&& tileManager.getAliveSurvivors().isEmpty()) {
 			setWinningTeam(PlayerRole.ZOMBIE);
 		}
 		cameraScolling();

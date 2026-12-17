@@ -77,7 +77,7 @@ public abstract class Zombie extends Sprite {
 	@Override
 	public void update(long elapsedTime) throws IOException {
 		super.update(elapsedTime);
-		if (isPlayerControlled()) {
+		if (!Config.IS_SERVER || !Config.AI_ZOMBIE) {
 			return;
 		}
 		currentTime += elapsedTime;
@@ -85,11 +85,6 @@ public abstract class Zombie extends Sprite {
 			currentTime -= updateUnitTime;
 			retarget();
 		}
-	}
-
-	private boolean isPlayerControlled() {
-		return !Config.IS_NETWORK_MODE
-				&& Config.PLAYER_ROLE == PlayerRole.ZOMBIE;
 	}
 
 	private void retarget() {
@@ -105,15 +100,10 @@ public abstract class Zombie extends Sprite {
 			}
 		}
 		if (nearest != null) {
-			try {
-				setDestination(nearest.getX() + nearest.getTileWidth() / 2,
-						nearest.getY() + nearest.getTileHeight() / 2);
-				setTargetTile(nearest);
-			} catch (IOException e) {
-				if (Config.DEBUGMODE) {
-					e.printStackTrace();
-				}
-			}
+			tileManager.moveSpriteByAi(this,
+					nearest.getX() + nearest.getTileWidth() / 2,
+					nearest.getY() + nearest.getTileHeight() / 2);
+			setTargetTile(nearest);
 		}
 	}
 
