@@ -146,7 +146,7 @@ public class BuildPanel extends JPanel implements KeyListener, MouseListener,
 	public Boolean resourceCheck() {
 		Resource consumeResource = currBarricade.getConsumeResource();
 		if (survivorTeam.getWood() < consumeResource.getWood()
-				|| survivorTeam.getIron() < consumeResource.getWood()) {
+				|| survivorTeam.getIron() < consumeResource.getIron()) {
 			return false;
 		}
 		;
@@ -262,7 +262,13 @@ public class BuildPanel extends JPanel implements KeyListener, MouseListener,
 	@Override
 	public void mousePressed(MouseEvent e) {
 		// check if it is left click and the area is allowed for building
-		if (SwingUtilities.isLeftMouseButton(e) && allow) {
+		if (SwingUtilities.isLeftMouseButton(e)) {
+			resourceCheck();
+			areaCheck();
+			if (!allow || !resourceCheck()) {
+				gameWorld.dispatchEvent(e);
+				return;
+			}
 			commandFactory.setFocusID(UUID.randomUUID());
 			commandFactory.setPointX(GameWorld.iRenderX + rectX);
 			commandFactory.setPointY(GameWorld.iRenderY + rectY);

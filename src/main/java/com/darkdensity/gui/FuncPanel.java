@@ -57,7 +57,7 @@ public class FuncPanel extends AbstractPanel implements MouseMotionListener{
 		setSize(funcPanel.getWidth(null) * 3, funcPanel.getHeight(null) * 2);// set the size
 		setVisible(true);
 		setLayout(null);
-		setOpaque(true);
+		setOpaque(false);
 		
 		// add button
 		buildBtn = new JButton();		
@@ -68,6 +68,7 @@ public class FuncPanel extends AbstractPanel implements MouseMotionListener{
 		
 		//object panel use for cpalce barricade of different size 
 		objectPanel = new JPanel();
+		objectPanel.setLayout(null);
 		objectPanel.setSize(100, 200);
 		objectPanel.setLocation(funcPanel.getWidth(null), 0);
 		objectPanel.setVisible(false);
@@ -148,6 +149,7 @@ public class FuncPanel extends AbstractPanel implements MouseMotionListener{
 				BuildPanel buildPanel = gameWorld.getBuildPanel();
 				buildPanel.setBarricade(BarricadeClass.SmallBarricade);
 				buildPanel.setVisible(true);
+				buildPanel.requestFocusInWindow();
 			}
 		});
 		
@@ -159,6 +161,7 @@ public class FuncPanel extends AbstractPanel implements MouseMotionListener{
 				BuildPanel buildPanel = gameWorld.getBuildPanel();
 				buildPanel.setBarricade(BarricadeClass.LargerBarricade);
 				buildPanel.setVisible(true);
+				buildPanel.requestFocusInWindow();
 			}
 		});
 	}
