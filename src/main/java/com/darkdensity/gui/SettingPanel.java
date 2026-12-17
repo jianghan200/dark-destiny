@@ -99,6 +99,7 @@ public class SettingPanel extends JPanel implements DocumentListener,
 		this.add(dark_lable);
 		dark_box = AbstractPanel.getStyledCheckBox(nls.revealfull,
 				Config.IS_FULL_REVEAL);
+		dark_box.setToolTipText(nls.revealTip);
 		this.add(dark_box);
 		AbstractPanel.setUnder(dark_lable, gameTimelbl, 40);
 		AbstractPanel.setUnder(dark_box, dark_lable, 5);

@@ -36,8 +36,11 @@ public class NLS_fr extends NLS {
 		teambtn_human = "Humain";
 		teambtn_zombie = "Zombie";
 		winningTime_lbl = "Temps de jeu : (Min)";
-		reveallbl = "Révéler";
-		revealfull = "Plein";
+		reveallbl = "Vision";
+		revealfull = "Carte entière";
+		revealTip = "Affiche toute la carte sans brouillard de guerre ni obscurité. Gratuit dans tous les modes.";
+		controlsHint = "Clic gauche : sélectionner. Clic droit : déplacer, attaquer un zombie ou piller un bâtiment. Sélectionnez un bâtiment pour voir ses ressources.";
+		controlsHintZombie = "Clic gauche : sélectionner. Clic droit : déplacer, attaquer des survivants ou attaquer un bâtiment pour créer des zombies.";
 		cheatlbl = "Triche";
 		onlbl = "Oui";
 		difficultylbl = "Difficulté";

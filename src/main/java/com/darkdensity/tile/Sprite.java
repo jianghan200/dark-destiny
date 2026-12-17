@@ -13,6 +13,7 @@ import com.darkdensity.core.GameWorld;
 import com.darkdensity.core.GridMapManager;
 import com.darkdensity.path.PathFinder;
 import com.darkdensity.setting.Config;
+import com.darkdensity.setting.Constant;
 import com.darkdensity.setting.Constant.Direction;
 import com.darkdensity.setting.Constant.PlayerRole;
 import com.darkdensity.setting.Constant.SpriteState;
@@ -42,6 +43,8 @@ public abstract class Sprite extends Tile {
 	protected int STEP_VELOCITY;
 	protected boolean stop = true;
 	protected long timerCounter = 0;
+	private static final long TARGET_CHASE_INTERVAL = 400;
+	private long targetChaseTimer = 0;
 
 	private List<Point> path = Collections.emptyList();
 	private int pathIndex;
@@ -187,6 +190,26 @@ public abstract class Sprite extends Tile {
 					}
 				}
 				return;
+			}
+			// A moving target leaves the original destination behind. Have the
+			// authoritative server periodically issue a fresh move order so
+			// every peer follows the same chase instead of stopping where the
+			// target used to be.
+			if (Config.IS_SERVER && targetTile instanceof Sprite) {
+				targetChaseTimer += elapsedTime;
+				if (targetChaseTimer >= TARGET_CHASE_INTERVAL) {
+					targetChaseTimer = 0;
+					int targetX = targetTile.getX()
+							+ targetTile.getTileWidth() / 2;
+					int targetY = targetTile.getY()
+							+ targetTile.getTileHeight() / 2;
+					if (Math.abs(targetX - dx) > Constant.TILE_WIDTH / 2
+							|| Math.abs(targetY - dy) > Constant.TILE_WIDTH
+									/ 2) {
+						tileManager.moveSpriteByAi(this, targetX, targetY,
+								targetTile.getUUID());
+					}
+				}
 			}
 		}
 		if (stop || pathIndex >= path.size()) {
@@ -352,6 +375,7 @@ public abstract class Sprite extends Tile {
 	public void setTargetTile(Tile targetTile) {
 		this.targetTile = targetTile;
 		timerCounter = 0;
+		targetChaseTimer = 0;
 	}
 
 	public int getSpeed() {

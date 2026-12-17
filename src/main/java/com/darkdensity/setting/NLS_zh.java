@@ -37,7 +37,10 @@ public class NLS_zh extends NLS {
 		teambtn_zombie = "喪屍";
 		winningTime_lbl = "遊戲時間（分鐘）";
 		reveallbl = "視野";
-		revealfull = "全部顯示";
+		revealfull = "全圖視野";
+		revealTip = "顯示整張地圖，沒有迷霧與黑夜。所有模式免費使用。";
+		controlsHint = "左鍵選擇單位；右鍵地面移動、右鍵喪屍攻擊、右鍵建築採集。左鍵點選建築可查看其資源。";
+		controlsHintZombie = "左鍵選擇單位；右鍵移動、攻擊人類，或攻擊建築以產生更多喪屍。";
 		cheatlbl = "作弊";
 		onlbl = "開啟";
 		difficultylbl = "難度";

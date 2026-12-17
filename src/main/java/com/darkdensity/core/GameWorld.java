@@ -15,6 +15,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 
+import javax.swing.BorderFactory;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JFrame;
@@ -100,6 +101,9 @@ public class GameWorld extends JLayeredPane {
 
 	private CommandPool commandPool;
 	private JLabel fpsLbl;
+	private JLabel controlsHint;
+	private Timer controlsHintTimer;
+	private boolean controlsHintShown;
 
 	private GameState gameState = GameState.INIT;
 	private ChatPanel chatPanel;
@@ -301,6 +305,10 @@ public class GameWorld extends JLayeredPane {
 		add(topMenuPanel, JLayeredPane.DRAG_LAYER);
 		add(infoPanel, JLayeredPane.DRAG_LAYER);
 
+		controlsHint = createControlsHint();
+		controlsHint.setVisible(false);
+		add(controlsHint, JLayeredPane.DRAG_LAYER);
+
 		controlManager.addLeftDraggingListener(new LeftDraggingListener() {
 
 			@Override
@@ -338,6 +346,10 @@ public class GameWorld extends JLayeredPane {
 		}
 		currentTime = System.currentTimeMillis();
 		elapsedTime = 0;
+		if (!controlsHintShown) {
+			controlsHintShown = true;
+			showControlsHint();
+		}
 		gameLoopTimer = new Timer(Config.SKIP_TICKS, new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				if (gameLoopCore() != GameState.RUNNING) {
@@ -417,6 +429,9 @@ public class GameWorld extends JLayeredPane {
 	 * scroll the map to the top-left corner on startup.
 	 */
 	public void cameraScolling() {
+		if (!isShowing()) {
+			return;
+		}
 		int speed = Config.SCREEN_MOVE_SPEED;
 		Point pointer = MouseInfo.getPointerInfo() == null ? null
 				: MouseInfo.getPointerInfo().getLocation();
@@ -482,6 +497,7 @@ public class GameWorld extends JLayeredPane {
 		if (chatPanel != null) {
 			chatPanel.stopReceiveMessage();
 		}
+		hideControlsHint();
 		if (controlManager != null) {
 			frame.removeKeyListener(controlManager);
 		}
@@ -614,6 +630,47 @@ public class GameWorld extends JLayeredPane {
 		}
 	}
 
+	private JLabel createControlsHint() {
+		com.darkdensity.setting.NLS nls = com.darkdensity.setting.NLS
+				.getInstance();
+		String text = Config.PLAYER_ROLE == PlayerRole.ZOMBIE
+				? nls.controlsHintZombie : nls.controlsHint;
+		JLabel label = new JLabel("<html><body style='width: 740px'>" + text
+				+ "</body></html>");
+		label.setForeground(Color.WHITE);
+		label.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+		label.setOpaque(true);
+		label.setBackground(new Color(0, 0, 0, 170));
+		label.setBorder(BorderFactory.createEmptyBorder(7, 10, 7, 10));
+		Dimension size = label.getPreferredSize();
+		label.setSize(size.width + 4, size.height);
+		label.setLocation(20, 16);
+		return label;
+	}
+
+	private void showControlsHint() {
+		if (controlsHint == null) {
+			return;
+		}
+		controlsHint.setVisible(true);
+		if (controlsHintTimer != null) {
+			controlsHintTimer.stop();
+		}
+		controlsHintTimer = new Timer(20000, e -> controlsHint.setVisible(false));
+		controlsHintTimer.setRepeats(false);
+		controlsHintTimer.start();
+	}
+
+	private void hideControlsHint() {
+		if (controlsHintTimer != null) {
+			controlsHintTimer.stop();
+			controlsHintTimer = null;
+		}
+		if (controlsHint != null) {
+			controlsHint.setVisible(false);
+		}
+	}
+
 	private void startLoadingAnimation() {
 		final int[] progress = { 0 };
 		gameLoadingPanel.setProgress(0);
@@ -741,6 +798,7 @@ public class GameWorld extends JLayeredPane {
 		if (loadingTimer != null) {
 			loadingTimer.stop();
 		}
+		hideControlsHint();
 		if (buildPanel != null) {
 			buildPanel.setVisible(false);
 		}

@@ -39,8 +39,11 @@ public class NLS {
 	public String teambtn_human = "Human";
 	public String teambtn_zombie = "Zombie";
 	public String winningTime_lbl = "Game Time: (Min)";
-	public String reveallbl = "Reveal";
-	public String revealfull = "Full";
+	public String reveallbl = "Vision";
+	public String revealfull = "Full Map";
+	public String revealTip = "Show the entire map with no fog of war or day/night darkness. Free in every mode.";
+	public String controlsHint = "Left-click to select. Right-click to move, attack a zombie, or scavenge a building. Select a building to see its supplies.";
+	public String controlsHintZombie = "Left-click to select. Right-click to move, attack survivors, or attack a building to spawn more zombies.";
 	public String cheatlbl = "Cheat";
 	public String onlbl = "On";
 	public String difficultylbl = "Difficulty Setting";

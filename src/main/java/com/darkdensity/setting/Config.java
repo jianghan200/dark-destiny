@@ -175,7 +175,7 @@ public class Config {
 
 	public static int RESOURCE_DELAY = 20;
 
-	public static Boolean IS_FULL_REVEAL = false;
+	public static Boolean IS_FULL_REVEAL = true;
 	public static Boolean IS_COLOR_BLIND_MODE = true;
 	public static boolean IS_CHEAT_ALLOWED = true;
 

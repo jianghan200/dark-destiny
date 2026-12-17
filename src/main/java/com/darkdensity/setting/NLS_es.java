@@ -36,8 +36,11 @@ public class NLS_es extends NLS {
 		teambtn_human = "Humano";
 		teambtn_zombie = "Zombi";
 		winningTime_lbl = "Tiempo de juego: (Min)";
-		reveallbl = "Revelar";
-		revealfull = "Completo";
+		reveallbl = "Visión";
+		revealfull = "Mapa completo";
+		revealTip = "Muestra todo el mapa sin niebla de guerra ni oscuridad. Gratis en todos los modos.";
+		controlsHint = "Clic izquierdo: seleccionar. Clic derecho: mover, atacar a un zombi o saquear un edificio. Selecciona un edificio para ver sus recursos.";
+		controlsHintZombie = "Clic izquierdo: seleccionar. Clic derecho: mover, atacar a supervivientes o atacar un edificio para crear zombis.";
 		cheatlbl = "Trampa";
 		onlbl = "Sí";
 		difficultylbl = "Dificultad";
