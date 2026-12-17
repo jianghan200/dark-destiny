@@ -6,7 +6,6 @@ import java.util.HashMap;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-import sun.dc.path.PathError;
 
 /**
 * @ClassName: SubPath

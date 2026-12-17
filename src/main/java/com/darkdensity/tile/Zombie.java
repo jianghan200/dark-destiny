@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Random;
 
-import sun.nio.cs.ext.TIS_620;
 
 import com.darkdensity.core.GameWorld;
 import com.darkdensity.core.GridMapManager;

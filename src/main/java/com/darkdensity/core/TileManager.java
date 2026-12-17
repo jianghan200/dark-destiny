@@ -20,8 +20,10 @@ import com.darkdensity.tile.Sprite;
 import com.darkdensity.tile.Survivor;
 import com.darkdensity.tile.Tile;
 import com.darkdensity.tile.Zombie;
-import com.eclipsesource.json.JsonArray;
-import com.eclipsesource.json.JsonValue;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 /**
  * @ClassName: TileManager
  * @Description: TODO(What the class do)
@@ -553,16 +555,18 @@ public class TileManager extends Observable {
 	 */
 	private void initBuilding() throws FileNotFoundException, IOException {
 		System.out.println("=====init building=====");
-		JsonArray buildings = JsonArray.readFrom(new FileReader(
-				Config.JSON_PATH + "buildings.json"));
-		for (JsonValue building : buildings) {
-			commandFactory.setPointX(building.asObject().get("startX").asInt());
-			commandFactory.setPointY(building.asObject().get("startY").asInt());
-			commandFactory.setBuildingName("building_"
-					+ building.asObject().get("id").asInt());
-			commandFactory.setTileName("Building");
-			commandFactory.setFocusID(UUID.randomUUID());
-			commandFactory.createCommand("BuildingCommand");
+		try (FileReader reader = new FileReader(Config.JSON_PATH + "buildings.json")) {
+			JsonArray buildings = JsonParser.parseReader(reader).getAsJsonArray();
+			for (JsonElement element : buildings) {
+				JsonObject building = element.getAsJsonObject();
+				commandFactory.setPointX(building.get("startX").getAsInt());
+				commandFactory.setPointY(building.get("startY").getAsInt());
+				commandFactory.setBuildingName("building_"
+						+ building.get("id").getAsInt());
+				commandFactory.setTileName("Building");
+				commandFactory.setFocusID(UUID.randomUUID());
+				commandFactory.createCommand("BuildingCommand");
+			}
 		}
 	}
 

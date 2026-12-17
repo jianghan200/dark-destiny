@@ -14,9 +14,10 @@ import com.darkdensity.setting.Constant;
 import com.darkdensity.tile.Barricade;
 import com.darkdensity.tile.Sprite;
 import com.darkdensity.tile.Tile;
-import com.eclipsesource.json.JsonArray;
-import com.eclipsesource.json.JsonObject;
-import com.eclipsesource.json.JsonValue;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
 /**
  * 
@@ -199,13 +200,14 @@ public class GridMap {
 	* @throws
 	 */
 	public void readMapJSON(String mapPath) throws FileNotFoundException, IOException {
-		JsonObject jsonObject = JsonObject.readFrom(new FileReader(
-				Config.JSON_PATH + mapPath));
-		JsonArray roads = jsonObject.get("road").asArray();
-	
-		for (JsonValue point : roads) {
-			map.put(new Point(point.asObject().get("x").asInt(),
-					point.asObject().get("y").asInt()), new Grid());
+		try (FileReader reader = new FileReader(Config.JSON_PATH + mapPath)) {
+			JsonObject jsonObject = JsonParser.parseReader(reader).getAsJsonObject();
+			JsonArray roads = jsonObject.getAsJsonArray("road");
+			for (JsonElement element : roads) {
+				JsonObject point = element.getAsJsonObject();
+				map.put(new Point(point.get("x").getAsInt(),
+						point.get("y").getAsInt()), new Grid());
+			}
 		}
 	}
 

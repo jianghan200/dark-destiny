@@ -6,19 +6,18 @@ import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.FileReader;
 import java.io.IOException;
-import java.rmi.server.LoaderHandler;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Hashtable;
-import java.util.Iterator;
 
 import javax.imageio.ImageIO;
 
 import com.darkdensity.tile.Animation;
-import com.eclipsesource.json.JsonArray;
-import com.eclipsesource.json.JsonObject;
-import com.eclipsesource.json.JsonValue;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
 /**
  * 
@@ -143,13 +142,16 @@ public class Constant {
 		ArrayList<Point> right = new ArrayList<Point>();
 		
 		//read the json information about the buildings
-		JsonObject jsonObject = JsonObject.readFrom(new FileReader(
-				Config.JSON_PATH + filename));
-		JsonArray blockingAreas = jsonObject.get("blockingAreas").asArray();
-		
-		for (JsonValue point : blockingAreas) {
-			left.add(new Point(point.asObject().get("x").asInt(), point.asObject().get("y").asInt()));
-			right.add(new Point(-(point.asObject().get("x").asInt()+1), point.asObject().get("y").asInt()));	
+		try (FileReader reader = new FileReader(Config.JSON_PATH + filename)) {
+			JsonObject jsonObject = JsonParser.parseReader(reader).getAsJsonObject();
+			JsonArray blockingAreas = jsonObject.getAsJsonArray("blockingAreas");
+			for (JsonElement element : blockingAreas) {
+				JsonObject point = element.getAsJsonObject();
+				int x = point.get("x").getAsInt();
+				int y = point.get("y").getAsInt();
+				left.add(new Point(x, y));
+				right.add(new Point(-(x + 1), y));
+			}
 		}
 		blockingArea.put(BarricadeDirection.LEFT, left);
 		blockingArea.put(BarricadeDirection.RIGHT, right);
@@ -172,15 +174,22 @@ public class Constant {
 	
 	public static void initAStarNode() throws FileNotFoundException, IOException{	
 		ASTAR_NODES = new Hashtable<Point,HashSet<Point>>();
-		JsonArray nodes = JsonArray.readFrom(new FileReader(Config.JSON_PATH + "biDirNodes.json"));
-		for (JsonValue node : nodes) {
-			JsonObject position = node.asObject().get("position").asObject();
-			JsonArray neighbours = node.asObject().get("neighbours").asArray();
-			HashSet<Point> neighboursList = new HashSet<Point>();
-			for (JsonValue point : neighbours) {
-				neighboursList.add(new Point(point.asObject().get("x").asInt(), point.asObject().get("y").asInt()));
+		try (FileReader reader = new FileReader(Config.JSON_PATH + "biDirNodes.json")) {
+			JsonArray nodes = JsonParser.parseReader(reader).getAsJsonArray();
+			for (JsonElement element : nodes) {
+				JsonObject node = element.getAsJsonObject();
+				JsonObject position = node.getAsJsonObject("position");
+				JsonArray neighbours = node.getAsJsonArray("neighbours");
+				HashSet<Point> neighboursList = new HashSet<Point>();
+				for (JsonElement neighbour : neighbours) {
+					JsonObject point = neighbour.getAsJsonObject();
+					neighboursList.add(new Point(point.get("x").getAsInt(),
+							point.get("y").getAsInt()));
+				}
+				ASTAR_NODES.put(
+						new Point(position.get("x").getAsInt(), position.get("y").getAsInt()),
+						neighboursList);
 			}
-			ASTAR_NODES.put(new Point(position.get("x").asInt(), position.get("y").asInt()), neighboursList);
 		}
 	}
 	

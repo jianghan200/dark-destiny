@@ -15,7 +15,6 @@ import com.darkdensity.player.Team;
 import com.darkdensity.setting.Config;
 import com.darkdensity.setting.Constant.PlayerRole;
 import com.darkdensity.util.ImageLoader;
-import com.sun.xml.internal.ws.client.ContentNegotiation;
 
 /**
  * 
