@@ -51,13 +51,13 @@ public class GameLoadingPanel extends AbstractPanel {
 		vs = ImageLoader.loadImage(Config.VS_IMAGE);
 		
 		// a running huamn
-		runningSurvivor = new JLabel(new ImageIcon(Config.RUNNING_SURVIVOR));
+		runningSurvivor = new JLabel(new ImageIcon(ImageLoader.loadImage(Config.RUNNING_SURVIVOR)));
 		runningSurvivor.setSize(65, 60);
 		runningSurvivor.setLocation(getWidth() / 3 * 2, getHeight() * 4 / 5 - runningSurvivor.getHeight());
 		add(runningSurvivor);
 		
 		// a runinig zombie
-		runningZombie = new JLabel(new ImageIcon(Config.RUNNING_ZOMBIE));
+		runningZombie = new JLabel(new ImageIcon(ImageLoader.loadImage(Config.RUNNING_ZOMBIE)));
 		runningZombie.setSize(88, 87);
 		runningZombie.setLocation(getWidth() / 3, getHeight() * 4 / 5 - runningZombie.getHeight());
 		add(runningZombie);

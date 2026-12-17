@@ -19,6 +19,7 @@ import com.darkdensity.maprender.GridMap;
 import com.darkdensity.setting.Config;
 import com.darkdensity.setting.Constant.PlayerRole;
 import com.darkdensity.setting.Constant.TileManagerState;
+import com.darkdensity.util.ResourcePaths;
 import com.darkdensity.tile.Barricade;
 import com.darkdensity.tile.Building;
 import com.darkdensity.tile.Sprite;
@@ -575,7 +576,7 @@ public class TileManager {
 	* @throws
 	 */
 	private void initBuilding() throws FileNotFoundException, IOException {
-		try (FileReader reader = new FileReader(Config.JSON_PATH + "buildings.json")) {
+		try (FileReader reader = new FileReader(ResourcePaths.resolveFile(Config.JSON_PATH + "buildings.json"))) {
 			JsonArray buildings = JsonParser.parseReader(reader).getAsJsonArray();
 			for (JsonElement element : buildings) {
 				JsonObject building = element.getAsJsonObject();

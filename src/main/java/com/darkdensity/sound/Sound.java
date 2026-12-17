@@ -10,6 +10,7 @@ import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
 
 import com.darkdensity.setting.Config;
+import com.darkdensity.util.ResourcePaths;
 
 /**
  * Loads and holds the decoded sample bytes of a sound effect. If the file is
@@ -26,7 +27,7 @@ public class Sound {
 		AudioFormat loadedFormat = null;
 		byte[] loadedSamples = new byte[0];
 		boolean loaded = false;
-		File file = new File(fileName);
+		File file = ResourcePaths.resolveFile(fileName);
 		if (!file.isFile()) {
 			if (Config.DEBUGMODE) {
 				System.err.println("Sound file not found: " + fileName);

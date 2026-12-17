@@ -15,6 +15,7 @@ import java.util.Set;
 
 import com.darkdensity.core.GridMapManager;
 import com.darkdensity.setting.Config;
+import com.darkdensity.util.ResourcePaths;
 import com.darkdensity.setting.Constant;
 import com.darkdensity.tile.Barricade;
 import com.darkdensity.tile.Sprite;
@@ -292,7 +293,7 @@ public class GridMap {
 	* @throws
 	 */
 	public void readMapJSON(String mapPath) throws FileNotFoundException, IOException {
-		try (FileReader reader = new FileReader(Config.JSON_PATH + mapPath)) {
+		try (FileReader reader = new FileReader(ResourcePaths.resolveFile(Config.JSON_PATH + mapPath))) {
 			JsonObject jsonObject = JsonParser.parseReader(reader).getAsJsonObject();
 			JsonArray roads = jsonObject.getAsJsonArray("road");
 			for (JsonElement element : roads) {

@@ -2,7 +2,6 @@ package com.darkdensity.setting;
 
 import java.awt.Point;
 import java.awt.image.BufferedImage;
-import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.FileReader;
 import java.io.IOException;
@@ -12,6 +11,7 @@ import java.util.HashMap;
 import javax.imageio.ImageIO;
 
 import com.darkdensity.tile.Animation;
+import com.darkdensity.util.ResourcePaths;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -110,8 +110,8 @@ public class Constant {
 
 	private static BufferedImage[] initFrames(String filename, String highlightFilename, int rows,
 			int cols) throws IOException {
-		BufferedImage image = ImageIO.read(new File(filename));
-		BufferedImage highlightImage = ImageIO.read(new File(highlightFilename));
+		BufferedImage image = ImageIO.read(ResourcePaths.resolveFile(filename));
+		BufferedImage highlightImage = ImageIO.read(ResourcePaths.resolveFile(highlightFilename));
 		int width = image.getWidth() / cols;
 		int height = image.getHeight() / rows;
 		int offset = rows * cols;
@@ -142,7 +142,7 @@ public class Constant {
 		ArrayList<Point> right = new ArrayList<Point>();
 		
 		//read the json information about the buildings
-		try (FileReader reader = new FileReader(Config.JSON_PATH + filename)) {
+		try (FileReader reader = new FileReader(ResourcePaths.resolveFile(Config.JSON_PATH + filename))) {
 			JsonObject jsonObject = JsonParser.parseReader(reader).getAsJsonObject();
 			JsonArray blockingAreas = jsonObject.getAsJsonArray("blockingAreas");
 			for (JsonElement element : blockingAreas) {

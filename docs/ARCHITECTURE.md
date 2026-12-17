@@ -66,6 +66,7 @@
 
 ## 界面与资源
 
+- 资源路径统一由 `ResourcePaths` 解析：先按当前工作目录的相对路径查找，找不到时再在运行中的 jar/class 文件所在目录及其上级目录里寻找 `res/`。`ImageLoader`、`Sound`、`MusicPlayer`、`Constant`、`TileManager`、`GridMap` 都通过它打开资源，因此 `target/darkdestiny.jar` 可以从仓库外的目录启动。启动时若仍找不到 `res/` 中的主菜单纹理，`Main` 会显示明确错误而不是留下空白界面。
 - `GameWorld` 的层叠面板：地图 → `TilePanel` → 迷雾/前景地图 → `BuildPanel` → 加载层 → 功能栏/小地图/顶部状态栏/信息栏/聊天。
 - `MapForegroundPanel` 只负责叠加带透明区域的街道贴图，必须保持非不透明，否则会在 Swing 合成时盖住地图。
 - 顶栏 `TopMenuPanel` 显示倒计时和当前玩家队伍的资源；倒计时在 ≤0 时触发幸存者胜利。`MiniMapPanel` 绘制建筑/己方单位，默认不显示未揭示敌人。

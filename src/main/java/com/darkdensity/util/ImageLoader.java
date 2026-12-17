@@ -38,14 +38,13 @@ public class ImageLoader {
 	 */
 	public static Image loadImage(String filePath) {
 		if (!IMAGE_CACHE.containsKey(filePath)) {
-			File dir = new File(filePath);
+			String resolvedPath = ResourcePaths.resolve(filePath);
+			File dir = new File(resolvedPath);
 			if(!dir.exists()){
 				System.err.println("Can not find "+filePath);
-			}else{
 			}
 			
-			
-			Image image = new ImageIcon(filePath).getImage();
+			Image image = new ImageIcon(resolvedPath).getImage();
 			if (image != null) {
 				IMAGE_CACHE.put(filePath, image);
 			} else {
@@ -76,7 +75,7 @@ public class ImageLoader {
 	}
 
 	public static ImageIcon getImageIcon(String filePath){
-		ImageIcon imageIcon = new ImageIcon(filePath);
+		ImageIcon imageIcon = new ImageIcon(ResourcePaths.resolve(filePath));
 		return imageIcon;
 	}
 }

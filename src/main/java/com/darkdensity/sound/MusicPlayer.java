@@ -10,6 +10,7 @@ import javax.sound.sampled.DataLine;
 import javax.sound.sampled.SourceDataLine;
 
 import com.darkdensity.setting.Config;
+import com.darkdensity.util.ResourcePaths;
 
 /**
  * Streams a WAV file to the audio output. Each instance owns its playback
@@ -57,7 +58,7 @@ public class MusicPlayer extends Thread {
 
 	@Override
 	public void run() {
-		File soundFile = new File(filename);
+		File soundFile = ResourcePaths.resolveFile(filename);
 		if (!soundFile.isFile()) {
 			System.err.println("Music file not found: " + filename);
 			return;
