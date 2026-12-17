@@ -38,6 +38,7 @@ public class NLS_zh extends NLS {
 		iplbl = "IP:";
 		connectbtn ="Connect";
 		playernamelbl = "Player name:";
+		computerlbl = "電腦";
 		
 		//Option 
 		languagelbl = "Language Setting";

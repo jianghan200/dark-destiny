@@ -37,6 +37,7 @@ public class NLS_es extends NLS {
 		iplbl = "IP:";
 		connectbtn ="Conectar";
 		playernamelbl = "Nombre del jugador:";
+		computerlbl = "Ordenador";
 		
 		//Option 
 		languagelbl = "Configuración de idioma";

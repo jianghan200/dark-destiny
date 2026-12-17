@@ -1,13 +1,7 @@
 package com.darkdensity.tile;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Random;
 
-
-import com.darkdensity.core.GameWorld;
-import com.darkdensity.core.GridMapManager;
-import com.darkdensity.core.TileManager;
 import com.darkdensity.setting.Config;
 import com.darkdensity.setting.Constant.PlayerRole;
 import com.darkdensity.sound.Sound;
@@ -83,35 +77,46 @@ public abstract class Zombie extends Sprite {
 	@Override
 	public void update(long elapsedTime) throws IOException {
 		super.update(elapsedTime);
-
+		if (isPlayerControlled()) {
+			return;
+		}
 		currentTime += elapsedTime;
 		if (currentTime > updateUnitTime) {
 			currentTime -= updateUnitTime;
-			if (!Config.IS_NETWORK_MODE) {
-				for (Survivor survivor : tileManager.getSurivors()) {
-					if (survivor.isDestroyed()) {
-						continue;
-					}
-					setDestination(survivor.getX() + survivor.getTileWidth()
-							/ 2, survivor.getY() + survivor.getTileHeight() / 2);
-					setTargetTile(survivor);
-					break;
-				}
-			} else {
-				Sprite s = tileManager.getNearestHuman(this);
-				if (s != null) {
-					// System.out.println("X: "+ s.getX() + " Y: "+ s.getY());
-					setDestination(s.getX() + s.getTileWidth() / 2, s.getY()
-							+ s.getTileHeight() / 2);
-					setTargetTile(s);
+			retarget();
+		}
+	}
+
+	private boolean isPlayerControlled() {
+		return !Config.IS_NETWORK_MODE
+				&& Config.PLAYER_ROLE == PlayerRole.ZOMBIE;
+	}
+
+	private void retarget() {
+		Survivor nearest = null;
+		long best = Long.MAX_VALUE;
+		for (Survivor survivor : tileManager.getAliveSurvivors()) {
+			long dx = (long) survivor.getX() - getX();
+			long dy = (long) survivor.getY() - getY();
+			long distance = dx * dx + dy * dy;
+			if (distance < best) {
+				best = distance;
+				nearest = survivor;
+			}
+		}
+		if (nearest != null) {
+			try {
+				setDestination(nearest.getX() + nearest.getTileWidth() / 2,
+						nearest.getY() + nearest.getTileHeight() / 2);
+				setTargetTile(nearest);
+			} catch (IOException e) {
+				if (Config.DEBUGMODE) {
+					e.printStackTrace();
 				}
 			}
 		}
-
-		// } else { // player is zombie side
-		// super.update(elapsedTime);
-		// }
 	}
+
 	// // @Override
 	// // public void mouseClicked(MouseEvent e) {
 	// // // super.mouseClicked(e);

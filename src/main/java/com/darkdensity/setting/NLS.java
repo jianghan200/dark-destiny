@@ -39,6 +39,7 @@ public class NLS {
 	public String iplbl = "IP:";
 	public String connectbtn ="Connect";
 	public String playernamelbl = "Player name:";
+	public String computerlbl = "Computer";
 	
 	//Option 
 	public String languagelbl = "Language Setting";

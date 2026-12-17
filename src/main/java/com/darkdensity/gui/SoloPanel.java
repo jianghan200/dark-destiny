@@ -10,169 +10,135 @@ import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 
+import com.darkdensity.core.GameCore;
 import com.darkdensity.core.GameWorld;
-import com.darkdensity.net.chat.ChatPanel;
 import com.darkdensity.setting.Config;
 import com.darkdensity.setting.Constant.GameMode;
-
-/*
- * ****************************************
- * Class: SoloPanel
- * ****************************************
- * Attributes:
- * private JButton startBtn, backBtn;
- * ActionListener listenner;
- * *****************************************
- * Methods:
- * private void initButton(JButton button);
- * public void setRectangleXY(int x, int y) ;
- * public void redraw(Graphics g) ;
- * public void paintComponent(Graphics g);
- * public void update(long elapsedTime);
- * public void reset();
- */
+import com.darkdensity.setting.Constant.PlayerRole;
 
 /**
- * 
- * @ClassName: SoloPanel
- * @Description: Solo panel of the game, provide setting of solo mode of the
- *               game
+ * Configuration screen for a single computer game (player against the
+ * computer or computer vs computer controlled team). The player chooses a
+ * side and the computer always plays the other one.
+ *
  * @author Team A1
- * @date 19 Mar 2014 15:41:43
  */
 public class SoloPanel extends AbstractPanel {
-	private JButton startGameBtn, backBtn;
 
-	private ArrayList<JLabel> playerLabelList;
+	private final JButton startGameBtn;
+	private final JButton backBtn;
+	private final JButton playerTeamButton;
+	private final JButton computerTeamButton;
+	private final ArrayList<JLabel> playerLabelList = new ArrayList<JLabel>();
+	private final SettingPanel settingPanel;
+	private PlayerRole playerRole;
 
-	private SettingPanel settingPanel;
-	private ArrayList<JButton> teamButtonList;
-
-	/**
-	 * 
-	* <p>Title: </p>
-	* <p>Description: </p> Solo panel, to start game in solo mode
-	* @param parent
-	 */
 	public SoloPanel(JFrame parent) {
 		super(parent);
-
 		setLayout(null);
 
-		//palyer name 
+		playerRole = Config.PLAYER_ROLE == PlayerRole.ZOMBIE
+				? PlayerRole.ZOMBIE : PlayerRole.SURVIVOR;
+		Config.PLAYER_ROLE = playerRole;
+
 		JLabel playerListlbl = new JLabel(nls.playernamelbl);
 		playerListlbl.setLocation(30, 100);
-		playerListlbl.setSize(100, 20);
-		this.initLabel(playerListlbl);
-		this.playerLabelList = new ArrayList<JLabel>();
-		this.teamButtonList = new ArrayList<JButton>();
+		playerListlbl.setSize(200, 20);
+		initLabel(playerListlbl);
 
 		JLabel playerLabel = new JLabel(Config.PLAYER_NAME);
 		initLabel(playerLabel);
-		playerLabel.setLocation(30, 100 + 20);
+		playerLabel.setLocation(30, 120);
 		playerLabel.setSize(200, 20);
-		this.playerLabelList.add(playerLabel);
+		playerLabelList.add(playerLabel);
 
-		//set a team
-		JButton teamButton = new JButton();
-		teamButton.setLocation(200, 100 + 20);
-		teamButton.setSize(150, 20);
-		teamButton.setText(nls.teambtn_human);
-		this.initButton(teamButton);
-		this.teamButtonList.add(teamButton);
+		playerTeamButton = new JButton();
+		initButton(playerTeamButton);
+		playerTeamButton.setLocation(200, 120);
+		playerTeamButton.setSize(150, 20);
 
-		JLabel playerLabel2 = new JLabel("Computer");
-		initLabel(playerLabel2);
-		playerLabel2.setLocation(30, 100 + 40);
-		playerLabel2.setSize(200, 20);
-		this.playerLabelList.add(playerLabel2);
+		JLabel computerLabel = new JLabel(nls.computerlbl);
+		initLabel(computerLabel);
+		computerLabel.setLocation(30, 140);
+		computerLabel.setSize(200, 20);
+		playerLabelList.add(computerLabel);
 
-		JButton teamButton2 = new JButton();
-		teamButton2.setLocation(200, 100 + 40);
-		teamButton2.setSize(150, 20);
-		teamButton2.setText(nls.teambtn_zombie);
-		this.initButton(teamButton2);
-		this.teamButtonList.add(teamButton2);
+		computerTeamButton = new JButton();
+		initButton(computerTeamButton);
+		computerTeamButton.setLocation(200, 140);
+		computerTeamButton.setSize(150, 20);
+		computerTeamButton.setVisible(true);
+		updateTeamButtons();
 
-		//start the game
-		startGameBtn = new JButton(nls.startBtn);
+		backBtn = getStyledButton(nls.backBtn);
+		initButton(backBtn);
+		backBtn.setLocation(20, 20);
+
+		startGameBtn = getStyledButton(nls.startBtn);
 		initButton(startGameBtn);
-		startGameBtn.setSize(100, 20);
-		startGameBtn.setLocation(Config.PANEL_WIDTH - startGameBtn.getWidth(),
+		startGameBtn.setLocation(Config.PANEL_WIDTH - startGameBtn.getWidth() - 20,
 				20);
 
 		settingPanel = new SettingPanel();
 		this.add(settingPanel);
-		settingPanel
-				.setLocation(this.getWidth() - settingPanel.getWidth(), 100);
-
+		settingPanel.setLocation(this.getWidth() - settingPanel.getWidth(), 100);
 	}
 
-	/**
-	 * 
-	* @Title: initLabel 
-	* @Description: add attributes and listener to the label
-	* @param @param jLabel
-	* @return void    
-	* @throws
-	 */
+	private void updateTeamButtons() {
+		boolean survivor = playerRole == PlayerRole.SURVIVOR;
+		playerTeamButton.setText(survivor ? nls.teambtn_human : nls.teambtn_zombie);
+		computerTeamButton.setText(survivor ? nls.teambtn_zombie : nls.teambtn_human);
+	}
+
+	private void togglePlayerRole() {
+		playerRole = playerRole == PlayerRole.SURVIVOR ? PlayerRole.ZOMBIE
+				: PlayerRole.SURVIVOR;
+		Config.PLAYER_ROLE = playerRole;
+		updateTeamButtons();
+	}
+
 	private void initLabel(JLabel jLabel) {
 		jLabel.setIgnoreRepaint(true);
 		jLabel.setForeground(Color.WHITE);
 		this.add(jLabel);
 	}
 
-	/**
-	 * 
-	* @Title: initButton 
-	* @Description:  add attributes and listener to the button
-	* @param @param button
-	* @return void    
-	* @throws
-	 */
 	protected void initButton(JButton button) {
-		super.initButton(button, listenner);
+		super.initButton(button, listener);
 		this.add(button);
-
 	}
 
-	//paint the panel
 	@Override
 	public void paintComponent(Graphics g) {
 		super.paintComponent(g);
-
 		g.drawImage(background, 0, 0, getWidth(), getHeight(), this);
 	}
 
 	@Override
 	public void update(long elapsedTime) {
-		// TODO Auto-generated method stub
-
 	}
 
 	@Override
 	public void reset() {
-		// TODO Auto-generated method stub
-
 	}
 
-	// add listener to the button
-	ActionListener listenner = new ActionListener() {
+	ActionListener listener = new ActionListener() {
 		public void actionPerformed(ActionEvent e) {
 			JButton jb = (JButton) e.getSource();
 			JFrame jFrame = (JFrame) SoloPanel.this.getRootPane().getParent();
 			if (jb.equals(startGameBtn)) {
+				Config.PLAYER_ROLE = playerRole;
 				try {
 					jFrame.setContentPane(new GameWorld(jFrame, GameMode.SOLO));
 				} catch (Throwable e1) {
-
 					e1.printStackTrace();
 				}
 			} else if (jb.equals(backBtn)) {
-				jFrame.setContentPane(new MainMenuPanel(jFrame));
+				GameCore.showMainMenu();
+			} else if (jb.equals(playerTeamButton)
+					|| jb.equals(computerTeamButton)) {
+				togglePlayerRole();
 			}
-
 		}
 	};
-
 }
