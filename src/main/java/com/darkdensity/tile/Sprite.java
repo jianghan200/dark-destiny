@@ -367,7 +367,11 @@ public abstract class Sprite extends Tile {
 
 	@Override
 	public void progressUpdate(int n) {
-		updateHealth(n);
+		// A survivor attacking passes a positive value, a zombie attacking a
+		// negative one. Both represent damage to the target, so orient the
+		// value by the target's own role.
+		int damage = (role == PlayerRole.SURVIVOR) ? n : -n;
+		updateHealth(damage);
 	}
 
 	@Override
