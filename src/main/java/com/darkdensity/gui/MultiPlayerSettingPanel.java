@@ -29,6 +29,8 @@ import com.darkdensity.setting.Constant.PlayerRole;
 public class MultiPlayerSettingPanel extends AbstractPanel {
 
 	private static final int MAX_ROW = 4;
+	private static final int ROW_TOP = 125;
+	private static final int ROW_HEIGHT = 34;
 
 	private JButton startGameBtn;
 	private JButton backBtn;
@@ -58,15 +60,15 @@ public class MultiPlayerSettingPanel extends AbstractPanel {
 		initLabel(playerListlbl);
 
 		for (int i = 0; i < MAX_ROW; i++) {
+			int rowY = ROW_TOP + ROW_HEIGHT * i;
 			JLabel playerLabel = new JLabel(nls.waitingConnectLbl);
 			initLabel(playerLabel);
-			playerLabel.setLocation(30, 120 + 20 * i);
-			playerLabel.setSize(200, 20);
+			playerLabel.setLocation(30, rowY + 4);
+			playerLabel.setSize(170, 20);
 			playerLabelList.add(playerLabel);
 
-			JButton teamButton = new JButton();
-			teamButton.setLocation(200, 120 + 20 * i);
-			teamButton.setSize(150, 20);
+			JButton teamButton = getStyledButton("");
+			teamButton.setLocation(200, rowY);
 			initButton(teamButton);
 			teamButton.setVisible(false);
 			teamButtonList.add(teamButton);
@@ -93,6 +95,7 @@ public class MultiPlayerSettingPanel extends AbstractPanel {
 		chatPanel = new ChatPanel(true);
 		chatPanel.setLocation(10, getHeight() - chatPanel.getHeight());
 		add(chatPanel);
+		chatPanel.startReceiveMessage();
 
 		sendVoiceMessageBtn = new JButton(nls.voiceTalkBtn);
 		initButton(sendVoiceMessageBtn);

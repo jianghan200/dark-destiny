@@ -4,8 +4,6 @@ import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.util.ArrayList;
-
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -29,7 +27,6 @@ public class SoloPanel extends AbstractPanel {
 	private final JButton backBtn;
 	private final JButton playerTeamButton;
 	private final JButton computerTeamButton;
-	private final ArrayList<JLabel> playerLabelList = new ArrayList<JLabel>();
 	private final SettingPanel settingPanel;
 	private PlayerRole playerRole;
 
@@ -41,32 +38,28 @@ public class SoloPanel extends AbstractPanel {
 				? PlayerRole.ZOMBIE : PlayerRole.SURVIVOR;
 		Config.PLAYER_ROLE = playerRole;
 
-		JLabel playerListlbl = new JLabel(nls.playernamelbl);
+		JLabel playerListlbl = new JLabel(nls.playerLbl);
 		playerListlbl.setLocation(30, 100);
 		playerListlbl.setSize(200, 20);
 		initLabel(playerListlbl);
 
 		JLabel playerLabel = new JLabel(Config.PLAYER_NAME);
 		initLabel(playerLabel);
-		playerLabel.setLocation(30, 120);
+		playerLabel.setLocation(30, 132);
 		playerLabel.setSize(200, 20);
-		playerLabelList.add(playerLabel);
 
-		playerTeamButton = new JButton();
+		playerTeamButton = getStyledButton("");
 		initButton(playerTeamButton);
-		playerTeamButton.setLocation(200, 120);
-		playerTeamButton.setSize(150, 20);
+		playerTeamButton.setLocation(200, 125);
 
 		JLabel computerLabel = new JLabel(nls.computerlbl);
 		initLabel(computerLabel);
-		computerLabel.setLocation(30, 140);
+		computerLabel.setLocation(30, 172);
 		computerLabel.setSize(200, 20);
-		playerLabelList.add(computerLabel);
 
-		computerTeamButton = new JButton();
+		computerTeamButton = getStyledButton("");
 		initButton(computerTeamButton);
-		computerTeamButton.setLocation(200, 140);
-		computerTeamButton.setSize(150, 20);
+		computerTeamButton.setLocation(200, 165);
 		computerTeamButton.setVisible(true);
 		updateTeamButtons();
 

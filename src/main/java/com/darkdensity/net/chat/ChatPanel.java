@@ -69,26 +69,40 @@ public class ChatPanel extends JPanel implements KeyListener {
 		cheat = new Cheat();
 		this.setBackground(fillColor);
 		this.nls = NLS.getInstance();
+		this.setLayout(null);
+
+		JLabel jl = new JLabel(nls.chatlbl);
+		jl.setLocation(5, 3);
+		jl.setSize(80, 18);
+		jl.setForeground(Color.WHITE);
+		this.add(jl);
+
 		tv = new JTextArea(10, 30);
 		Border border = BorderFactory.createLineBorder(Color.BLACK, 1);
 		tv.setBorder(border);
 		tv.setBackground(Color.WHITE);
 		tv.setEditable(false);
 		tv.setFocusable(false);
+		tv.setLineWrap(true);
+		tv.setWrapStyleWord(true);
+		tv.setLocation(5, 23);
+		tv.setSize(this.width - 10, 145);
 		this.add(tv);
-		JLabel jl = new JLabel(nls.chatlbl);
-		this.add(jl);
-		tf = new JTextField(20);
-		this.add(tf);
-		JButton btnSend = new JButton(nls.sendBtn);
 
+		tf = new JTextField();
+		tf.setLocation(5, 173);
+		tf.setSize(this.width - 90, 24);
+		this.add(tf);
+
+		JButton btnSend = new JButton(nls.sendBtn);
+		btnSend.setLocation(this.width - 80, 173);
+		btnSend.setSize(75, 24);
 		btnSend.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				ChatPanel.this.sendMessage();
 			}
 
 		});
-
 		this.add(btnSend);
 		this.setSize(this.width, this.height);
 

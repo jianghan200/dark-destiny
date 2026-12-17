@@ -11,6 +11,7 @@ import com.darkdensity.core.NetworkManager;
 import com.darkdensity.net.core.NetConstant;
 import com.darkdensity.net.core.NetUtil;
 import com.darkdensity.setting.Config;
+import com.darkdensity.setting.Constant.PlayerRole;
 /** 
 * @author Team A1 - Hei Yin Wong
 */
@@ -29,9 +30,12 @@ public class GameLobbyServer extends GameLobby {
 
 	@Override
 	public synchronized void sendRequest(GameRequest request) {
-		System.out.println("Send request: " + request.getClass());
 		byte[] message;
-		for (Socket sc : clients) {
+		ArrayList<Socket> snapshot;
+		synchronized (clients) {
+			snapshot = new ArrayList<Socket>(clients);
+		}
+		for (Socket sc : snapshot) {
 			try {
 				DataOutputStream dataOutputStream = new DataOutputStream(
 						sc.getOutputStream());
@@ -50,6 +54,19 @@ public class GameLobbyServer extends GameLobby {
 		}
 	}
 
+	/** Gives newly joined clients the host's settings and every team role. */
+	private void broadcastCurrentState() {
+		sendRequest(new ChangeGameTimeRequest(
+				(int) Math.max(1, Config.GAME_WINNING_TIME / 60000)));
+		sendRequest(new ChangeRevealRequest(Config.IS_FULL_REVEAL));
+		sendRequest(new ChangeCheatRequest(Config.IS_CHEAT_ALLOWED));
+		sendRequest(new ChangeDifficultyRequest(Config.DIFFICULTY));
+		for (String player : networkManager.getPlayerList()) {
+			PlayerRole role = networkManager.getPlayerRole(player);
+			sendRequest(new SwapTeamRequest(player, role));
+		}
+	}
+
 	private Runnable gameLobbyRunnable = new Runnable() {
 		DataInputStream dataInputStream;
 
@@ -63,7 +80,11 @@ public class GameLobbyServer extends GameLobby {
 					}
 					GameLobbyRequestReceiver gameLobbyRequestReceiver = new GameLobbyRequestReceiver(
 							networkManager, socket);
-					new Thread(gameLobbyRequestReceiver).start();
+					Thread receiverThread = new Thread(gameLobbyRequestReceiver,
+							"lobby-client-receiver");
+					receiverThread.setDaemon(true);
+					receiverThread.start();
+					broadcastCurrentState();
 				}
 
 			} catch (IOException e) {

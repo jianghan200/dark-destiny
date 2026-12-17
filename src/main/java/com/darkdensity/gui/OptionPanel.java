@@ -78,6 +78,17 @@ public class OptionPanel extends JPanel implements ItemListener {
 		this.add(language_chinese);
 		this.add(language_french);
 		this.add(language_spain);
+		// Show the active language before registering listeners so selecting
+		// the current entry does not fire a change event.
+		if (Config.NLS_NAME_ZH.equals(Config.NLS_NAME)) {
+			language_chinese.setSelected(true);
+		} else if (Config.NLS_NAME_FR.equals(Config.NLS_NAME)) {
+			language_french.setSelected(true);
+		} else if (Config.NLS_NAME_ES.equals(Config.NLS_NAME)) {
+			language_spain.setSelected(true);
+		} else {
+			language_english.setSelected(true);
+		}
 		language_chinese.addActionListener(listenner);
 		language_english.addActionListener(listenner);
 		language_french.addActionListener(listenner);
