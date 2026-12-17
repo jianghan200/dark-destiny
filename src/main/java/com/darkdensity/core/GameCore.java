@@ -41,7 +41,6 @@ public final class GameCore {
 		showMainMenu();
 		frame.setVisible(true);
 		frame.requestFocus();
-		startBackgroundMusic();
 	}
 
 	private static JFrame createWindow() {
@@ -82,19 +81,25 @@ public final class GameCore {
 		}
 	}
 
-	/** Replaces the window content with the main menu. */
-	public void showMainMenu() {
+	/**
+	 * Replaces the window content with the main menu and starts the menu music.
+	 * Safe to call when returning from a finished or abandoned game.
+	 */
+	public static void showMainMenu() {
+		if (frame == null) {
+			return;
+		}
+		if (mu != null) {
+			mu.setMusicStop();
+		}
 		MainMenuPanel mainMenu = new MainMenuPanel(frame);
 		frame.setContentPane(mainMenu);
 		frame.revalidate();
 		frame.repaint();
-	}
-
-	private void startBackgroundMusic() {
-		if (mu != null) {
-			mu.setMusicStop();
-		}
 		mu = new MusicPlayer(Config.BACKGROUND_MUSIC_PATH);
 		mu.start();
+		if (frame.isVisible()) {
+			frame.requestFocusInWindow();
+		}
 	}
 }

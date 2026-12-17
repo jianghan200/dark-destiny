@@ -112,10 +112,17 @@ public abstract class Tile extends JComponent implements MouseListener, MouseMot
 	}
 	
 	public void updateHealth(int update){
+		if (destroyed) {
+			return;
+		}
+		int previous = this.health;
 		this.health += update;
 		if(this.health <= 0){
 			this.health = 0;
-			this.destroyTile();
+			if (previous > 0) {
+				this.destroyed = true;
+				this.destroyTile();
+			}
 		} else if(this.health >= maxHealth) {
 			this.health = maxHealth;
 		}

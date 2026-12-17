@@ -8,6 +8,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.UUID;
 
+import javax.swing.SwingUtilities;
+
 import com.darkdensity.factory.CommandFactory;
 import com.darkdensity.gui.TilePanel;
 import com.darkdensity.setting.Config;
@@ -161,7 +163,18 @@ public class TileManager {
 	* @throws
 	 */
 	public int getSurvivorsNum() {
-		return survivors.size();
+		return getAliveSurvivors().size();
+	}
+
+	/** Returns only survivors that are still alive. */
+	public ArrayList<Survivor> getAliveSurvivors() {
+		ArrayList<Survivor> alive = new ArrayList<Survivor>();
+		for (Survivor survivor : survivors.values()) {
+			if (!survivor.isDestroyed()) {
+				alive.add(survivor);
+			}
+		}
+		return alive;
 	}
 
 	/**
@@ -173,7 +186,13 @@ public class TileManager {
 	* @throws
 	 */
 	public int getZombiesNum() {
-		return zombies.size();
+		int count = 0;
+		for (Zombie zombie : zombies.values()) {
+			if (!zombie.isDestroyed()) {
+				count++;
+			}
+		}
+		return count;
 	}
 
 	/**
@@ -438,33 +457,28 @@ public class TileManager {
 	* @throws
 	 */
 	public void removeTile(final Tile t) {
-		Runnable runnable = new Runnable() {
-			@Override
-			public void run() {
-				try {
-					t.processDestory();
-					if (t instanceof Survivor) {
-						if(survivors.size() <= 1){
-							GameWorld.setWinningTeam(PlayerRole.ZOMBIE);
-						}
-					}
-					Thread.sleep(3000);
-				} catch (InterruptedException e) {
-					if(Config.DEBUGMODE){e.printStackTrace();}
-				}
-				if (t instanceof Survivor) {
-					survivors.remove(t.getUUID());
-				} else if (t instanceof Zombie) {
-					zombies.remove(t.getUUID());
-				} else if (t instanceof Barricade) {
-					barricades.remove(t.getUUID());
-				}
-				GridMapManager.gridMap.remove(t);
-				tilePanel.removeTile(t);
-			}
-		};
-		Thread thread = new Thread(runnable);
-		thread.start();
+		if (t == null) {
+			return;
+		}
+		SwingUtilities.invokeLater(() -> {
+			t.processDestory();
+			javax.swing.Timer removalTimer = new javax.swing.Timer(3000,
+					e -> finishRemove(t));
+			removalTimer.setRepeats(false);
+			removalTimer.start();
+		});
+	}
+
+	private void finishRemove(Tile t) {
+		if (t instanceof Survivor) {
+			survivors.remove(t.getUUID());
+		} else if (t instanceof Zombie) {
+			zombies.remove(t.getUUID());
+		} else if (t instanceof Barricade) {
+			barricades.remove(t.getUUID());
+		}
+		GridMapManager.gridMap.remove(t);
+		tilePanel.removeTile(t);
 	}
 
 	/**

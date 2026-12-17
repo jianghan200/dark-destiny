@@ -24,7 +24,6 @@ public class Barricade extends Tile {
 	// protected int defense;
 	protected int imageOffset;
 	protected FocusManager focusManager;
-	protected boolean destroyed = false;
 	protected String highlight = "_highlight_"
 			+ ((Config.PLAYER_ROLE == PlayerRole.SURVIVOR) ? "green" : "red")
 			+ ".png";
@@ -47,13 +46,6 @@ public class Barricade extends Tile {
 		this.level = 0;
 		this.direction = BarricadeDirection.LEFT;
 		focusManager = tileManager.getGameWorld().getFocusManager();
-	}
-
-	/**
-	 * whether the barricade has been destroy
-	 */
-	public boolean isDestroyed() {
-		return destroyed;
 	}
 
 	/**

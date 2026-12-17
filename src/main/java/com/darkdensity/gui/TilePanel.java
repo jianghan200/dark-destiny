@@ -43,39 +43,54 @@ public class TilePanel extends JPanel {
 		MouseAdapter mouseHandler = new MouseAdapter() {
 			@Override
 			public void mouseClicked(MouseEvent e) {
-				handleMouseClicked(e);
+				if (gameWorld.isRunning()) {
+					handleMouseClicked(e);
+				}
 			}
 
 			@Override
 			public void mouseEntered(MouseEvent e) {
-				gameWorld.dispatchEvent(e);
+				if (gameWorld.isRunning()) {
+					gameWorld.dispatchEvent(e);
+				}
 			}
 
 			@Override
 			public void mouseExited(MouseEvent e) {
 				setHoveredTile(null);
-				gameWorld.dispatchEvent(e);
+				if (gameWorld.isRunning()) {
+					gameWorld.dispatchEvent(e);
+				}
 			}
 
 			@Override
 			public void mousePressed(MouseEvent e) {
-				gameWorld.dispatchEvent(e);
+				if (gameWorld.isRunning()) {
+					gameWorld.dispatchEvent(e);
+				}
 			}
 
 			@Override
 			public void mouseReleased(MouseEvent e) {
-				gameWorld.dispatchEvent(e);
+				if (gameWorld.isRunning()) {
+					gameWorld.dispatchEvent(e);
+				}
 			}
 
 			@Override
 			public void mouseDragged(MouseEvent e) {
-				gameWorld.dispatchEvent(e);
+				if (gameWorld.isRunning()) {
+					gameWorld.dispatchEvent(e);
+				}
 			}
 
 			@Override
 			public void mouseMoved(MouseEvent e) {
+				if (!gameWorld.isRunning()) {
+					return;
+				}
 				Point world = toWorld(e.getX(), e.getY());
-				setHoveredTile(findTileAt(world.x, world.y, false));
+				setHoveredTile(findTileAt(world.x, world.y));
 				gameWorld.dispatchEvent(e);
 			}
 		};
@@ -88,19 +103,19 @@ public class TilePanel extends JPanel {
 				GameWorld.iRenderY + panelY);
 	}
 
-	private Tile findTileAt(int worldX, int worldY, boolean collectAll) {
+	/**
+	 * Returns the topmost tile whose opaque pixels contain the world point.
+	 * {@link TileManager#getAllTile()} is in paint order, so the last matching
+	 * tile is the one visible on top.
+	 */
+	private Tile findTileAt(int worldX, int worldY) {
 		Tile found = null;
 		for (Tile tile : tileManager.getAllTile()) {
 			if (tile.isDestroyed()) {
 				continue;
 			}
 			if (tile.contains(worldX - tile.getX(), worldY - tile.getY())) {
-				if (!collectAll) {
-					return tile;
-				}
-				if (found == null) {
-					found = tile;
-				}
+				found = tile;
 			}
 		}
 		return found;
@@ -122,7 +137,7 @@ public class TilePanel extends JPanel {
 	private void handleMouseClicked(MouseEvent e) {
 		// Mouse exit/enter can clear hover; keep the pointer state in sync.
 		Point world = toWorld(e.getX(), e.getY());
-		setHoveredTile(findTileAt(world.x, world.y, false));
+		setHoveredTile(findTileAt(world.x, world.y));
 
 		ArrayList<Tile> clickedTiles = new ArrayList<Tile>();
 		for (Tile tile : tileManager.getAllTile()) {

@@ -13,9 +13,9 @@ import java.awt.event.ActionListener;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.TimerTask;
 
 import javax.swing.ImageIcon;
+import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JLayeredPane;
@@ -26,6 +26,7 @@ import com.darkdensity.core.ControlManager.LeftButtonListener;
 import com.darkdensity.core.ControlManager.LeftDraggedListener;
 import com.darkdensity.core.ControlManager.LeftDraggingListener;
 import com.darkdensity.factory.CommandFactory;
+import com.darkdensity.gui.AbstractPanel;
 import com.darkdensity.gui.BuildPanel;
 import com.darkdensity.gui.FuncPanel;
 import com.darkdensity.gui.GameLoadingPanel;
@@ -47,6 +48,7 @@ import com.darkdensity.setting.Constant.GameState;
 import com.darkdensity.setting.Constant.PlayerRole;
 import com.darkdensity.setting.Constant.TileManagerState;
 import com.darkdensity.sound.MusicPlayer;
+import com.darkdensity.tile.Survivor;
 import com.darkdensity.tile.Tile;
 import com.darkdensity.util.ImageLoader;
 
@@ -100,8 +102,8 @@ public class GameWorld extends JLayeredPane {
 
 	private GameState gameState = GameState.INIT;
 	private ChatPanel chatPanel;
-	private java.util.Timer timer;
 	private static PlayerRole winningTeam;
+	private boolean gameEndRequested;
 
 	private static HashMap<PlayerRole, Team> teams;
 
@@ -164,7 +166,12 @@ public class GameWorld extends JLayeredPane {
 	 */
 	public void init() throws IOException, InterruptedException {
 		this.winningTeam = null;
+		this.gameEndRequested = false;
 		this.timeLeft = Config.GAME_WINNING_TIME;
+		if (gameMode == GameMode.SOLO) {
+			Config.IS_NETWORK_MODE = false;
+			Config.IS_SERVER = true;
+		}
 		if (GameCore.mu != null) {
 			GameCore.mu.setMusicStop();
 		}
@@ -199,7 +206,7 @@ public class GameWorld extends JLayeredPane {
 		// set up the team
 		teams = new HashMap<Constant.PlayerRole, Team>();
 		Team survivorTeam = new Team(Config.SURVIVOR_START_FOOD,
-				Config.SURVIVOR_START_WOOD, Config.SURVIVOR_START_WOOD,
+				Config.SURVIVOR_START_WOOD, Config.SURVIVOR_START_IRON,
 				PlayerRole.SURVIVOR);
 		Team zombieTeam = new Team(Config.ZOMBIE_START_FOOD,
 				Config.ZOMBIE_START_WOOD, Config.ZOMBIE_START_IRON,
@@ -319,27 +326,6 @@ public class GameWorld extends JLayeredPane {
 			}
 		});
 
-		// a timer for the detection of whether the player has win the game
-		timer = new java.util.Timer();
-		timer.schedule(new TimerTask() {
-			@Override
-			public void run() {
-				Image bimage = ImageLoader.loadImage(Config.IMG_WINNING_PATH);
-				JLabel jLabel = new JLabel(new ImageIcon(bimage));
-				jLabel.setLocation(
-						GameWorld.this.getWidth() / 2 - bimage.getWidth(null)
-								/ 2,
-						GameWorld.this.getHeight() / 2 - bimage.getHeight(null)
-								/ 2);
-				jLabel.setSize(bimage.getWidth(null), bimage.getHeight(null));
-
-				GameWorld.this.add(jLabel);
-
-				MusicPlayer mu = new MusicPlayer(Config.MUSIC_WINNING_PATH);
-				mu.start();
-			}
-		}, Config.GAME_WINNING_TIME * 1000);
-
 		gameState = GameState.READY;
 	}
 
@@ -356,7 +342,9 @@ public class GameWorld extends JLayeredPane {
 					return;
 				}
 				// Check whether the game should end.
-				if (Config.IS_SERVER && winningTeam != null) {
+				if (Config.IS_SERVER && winningTeam != null
+						&& !gameEndRequested) {
+					gameEndRequested = true;
 					commandFactory.setPlayerRole(winningTeam);
 					commandFactory.createCommand("GameEndCommand");
 				}
@@ -384,10 +372,10 @@ public class GameWorld extends JLayeredPane {
 				consumeFoodTimer -= Config.CONSUME_FOOD_TIMER;
 
 				// Kill a survivor if the team has no food.
+				ArrayList<Survivor> alive = tileManager.getAliveSurvivors();
 				if (getTeam(PlayerRole.SURVIVOR).getFood() <= 0
-						&& !tileManager.getSurivors().isEmpty()) {
-					commandFactory.setFocusID(tileManager.getSurivors().get(0)
-							.getUUID());
+						&& !alive.isEmpty()) {
+					commandFactory.setFocusID(alive.get(0).getUUID());
 					commandFactory.createCommand("DestroyTileCommand");
 				}
 			}
@@ -399,6 +387,9 @@ public class GameWorld extends JLayeredPane {
 			if (Config.DEBUGMODE) {
 				e.printStackTrace();
 			}
+		}
+		if (winningTeam == null && tileManager.getAliveSurvivors().isEmpty()) {
+			setWinningTeam(PlayerRole.ZOMBIE);
 		}
 		cameraScolling();
 		repaint();
@@ -470,12 +461,20 @@ public class GameWorld extends JLayeredPane {
 	}
 
 	public void exitGameWorld() {
-		iRenderX = 0;
-		iRenderY = 0;
+		if (gameLoopTimer != null) {
+			gameLoopTimer.stop();
+		}
+		if (loadingTimer != null) {
+			loadingTimer.stop();
+		}
 		gameState = GameState.INIT;
-		soundManager.getThreadPool().shutdown();
-		frame.dispose();
-		javax.swing.SwingUtilities.invokeLater(GameCore::new);
+		if (buildPanel != null) {
+			buildPanel.setVisible(false);
+		}
+		if (soundManager != null) {
+			soundManager.getThreadPool().shutdownNow();
+		}
+		GameCore.showMainMenu();
 	}
 
 	public JFrame getFrame() {
@@ -677,32 +676,46 @@ public class GameWorld extends JLayeredPane {
 	}
 
 	public void gameEnd(PlayerRole role) {
-		//Show appropriate message and play music when user win / lose the game
-		if (role.equals(Config.PLAYER_ROLE)) {
-			Image bimage = ImageLoader.loadImage(Config.IMG_WINNING_PATH);
-			JLabel jLabel = new JLabel(new ImageIcon(bimage));
-			jLabel.setLocation(
-					GameWorld.this.getWidth() / 2 - bimage.getWidth(null) / 2,
-					GameWorld.this.getHeight() / 2 - bimage.getHeight(null) / 2);
-			jLabel.setSize(bimage.getWidth(null), bimage.getHeight(null));
-			GameWorld.this.add(jLabel, JLayeredPane.DRAG_LAYER);
-			soundManager.getSoundPlayer(Config.MUSIC_WINNING_PATH).play();
-		} else {
-			Image bimage = ImageLoader.loadImage(Config.IMG_LOSING_PATH);
-			JLabel jLabel = new JLabel(new ImageIcon(bimage));
-			jLabel.setLocation(
-					GameWorld.this.getWidth() / 2 - bimage.getWidth(null) / 2,
-					GameWorld.this.getHeight() / 2 - bimage.getHeight(null) / 2);
-			jLabel.setSize(bimage.getWidth(null), bimage.getHeight(null));
-			GameWorld.this.add(jLabel, JLayeredPane.DRAG_LAYER);
-			soundManager.getSoundPlayer(Config.MUSIC_LOSING_PATH).play();
+		if (gameState == GameState.END) {
+			return;
 		}
-
-		GameWorld.this.timer.cancel();
 		gameState = GameState.END;
+		if (gameLoopTimer != null) {
+			gameLoopTimer.stop();
+		}
+		if (loadingTimer != null) {
+			loadingTimer.stop();
+		}
+		if (buildPanel != null) {
+			buildPanel.setVisible(false);
+		}
+		boolean win = role == Config.PLAYER_ROLE;
+		Image image = ImageLoader.loadImage(win ? Config.IMG_WINNING_PATH
+				: Config.IMG_LOSING_PATH);
+		if (image != null) {
+			JLabel resultLabel = new JLabel(new ImageIcon(image));
+			resultLabel.setLocation(
+					(Config.PANEL_WIDTH - image.getWidth(null)) / 2, 250);
+			resultLabel.setSize(image.getWidth(null), image.getHeight(null));
+			add(resultLabel, JLayeredPane.DRAG_LAYER);
+		}
+		JButton menuButton = AbstractPanel
+				.getStyledFunctionButton("Return to Menu");
+		menuButton.setLocation(
+				(Config.PANEL_WIDTH - menuButton.getWidth()) / 2, 570);
+		menuButton.addActionListener(e -> exitGameWorld());
+		add(menuButton, JLayeredPane.DRAG_LAYER);
+		soundManager.getSoundPlayer(
+				win ? Config.MUSIC_WINNING_PATH : Config.MUSIC_LOSING_PATH)
+				.play();
+		revalidate();
+		repaint();
 	}
 
-	
+	public boolean isRunning() {
+		return gameState == GameState.RUNNING;
+	}
+
 	//Update player's team resource 
 	public void consumeTeamResource(PlayerRole role, Resource resource) {
 		commandFactory.setPlayerRole(role);
