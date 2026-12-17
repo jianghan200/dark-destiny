@@ -3,6 +3,7 @@ package com.darkdensity.setting;
 import java.awt.Color;
 
 import com.darkdensity.player.Resource;
+import com.darkdensity.setting.Constant.Difficulty;
 import com.darkdensity.setting.Constant.GameMode;
 import com.darkdensity.setting.Constant.PlayerRole;
 
@@ -18,6 +19,7 @@ public class Config {
 	public static long GAME_WINNING_TIME = 10 * 60000;
 	public static final long ZOMBIE_GENERATION_TIME = 7500; // 7.5s
 	public static final long CONSUME_FOOD_TIMER = 10000; // 10s
+	public static Difficulty DIFFICULTY = Difficulty.NORMAL;
 
 
 	public static final int UPDATE_PROGRESS_ELAPSEDTIME = 333;
@@ -171,8 +173,50 @@ public class Config {
 
 	public static Boolean IS_FULL_REVEAL = false;
 	public static Boolean IS_COLOR_BLIND_MODE = true;
-	public static Boolean IS_ALLOW_CHEAT_MODE = true;
 	public static boolean IS_CHEAT_ALLOWED = true;
+
+	/** Zombie spawning interval for the selected difficulty. */
+	public static long getZombieGenerationInterval() {
+		switch (DIFFICULTY) {
+		case EASY:
+			return 10000L;
+		case HARD:
+			return 5500L;
+		case IMPOSSIBLE:
+			return 4000L;
+		case NORMAL:
+		default:
+			return ZOMBIE_GENERATION_TIME;
+		}
+	}
+
+	public static double getZombieHealthMultiplier() {
+		switch (DIFFICULTY) {
+		case EASY:
+			return 0.8;
+		case HARD:
+			return 1.2;
+		case IMPOSSIBLE:
+			return 1.5;
+		case NORMAL:
+		default:
+			return 1.0;
+		}
+	}
+
+	public static double getZombieAttackMultiplier() {
+		switch (DIFFICULTY) {
+		case EASY:
+			return 0.8;
+		case HARD:
+			return 1.1;
+		case IMPOSSIBLE:
+			return 1.3;
+		case NORMAL:
+		default:
+			return 1.0;
+		}
+	}
 
 	public static final Color MENU_FILL_COLOR = new Color(0, 0, 0, 200);
 

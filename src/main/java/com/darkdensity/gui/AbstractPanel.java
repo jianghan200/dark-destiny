@@ -254,14 +254,13 @@ public abstract class AbstractPanel extends JPanel {
 	 */
 	public static JCheckBox getStyledCheckBox(String text,boolean isSelected){
 		
-		ImageIcon imageIcon; 
-		
-		if(isSelected){
-			imageIcon = ImageLoader.getImageIcon(Config.GAME_UI_CHECK_BOX_SELECTED);
-		}else{
-			imageIcon = ImageLoader.getImageIcon(Config.GAME_UI_CHECK_BOX_UNSELECTED);
-		}
-		JCheckBox button = new JCheckBox(imageIcon);
+		ImageIcon imageIconSelected = ImageLoader
+				.getImageIcon(Config.GAME_UI_CHECK_BOX_SELECTED);
+		ImageIcon imageIconUnselected = ImageLoader
+				.getImageIcon(Config.GAME_UI_CHECK_BOX_UNSELECTED);
+		JCheckBox button = new JCheckBox(imageIconUnselected);
+		button.setSelectedIcon(imageIconSelected);
+		button.setSelected(isSelected);
 		button.setText(text);
 
 		button.setSize(142, 36);

@@ -359,9 +359,10 @@ public class GameWorld extends JLayeredPane {
 		timeLeft -= elapsedTime;
 		zombieGenerationTimer += elapsedTime;
 		// Generate zombies every X seconds.
-		if (zombieGenerationTimer > Config.ZOMBIE_GENERATION_TIME) {
+		long zombieInterval = Config.getZombieGenerationInterval();
+		if (zombieGenerationTimer > zombieInterval) {
 			tileManager.generateZombie();
-			zombieGenerationTimer -= Config.ZOMBIE_GENERATION_TIME;
+			zombieGenerationTimer -= zombieInterval;
 		}
 
 		// Implement the food consumption logic in survivor team.

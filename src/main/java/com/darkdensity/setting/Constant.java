@@ -65,6 +65,10 @@ public class Constant {
 	public enum PlayerRole {
 		SURVIVOR, ZOMBIE, NEUTRAL
 	};
+
+	public enum Difficulty {
+		EASY, NORMAL, HARD, IMPOSSIBLE
+	};
 	
 	public static final int TILE_WIDTH = 16, TILE_HEIGHT = 16;
 

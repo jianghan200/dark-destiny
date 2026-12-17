@@ -75,6 +75,9 @@ public class GameLobbyRequestReceiver implements Runnable {
 					Config.IS_CHEAT_ALLOWED = isCheatAllowed;
 					this.multiPlayerSettingPanel.getSettingPanel().setCheatState();
 					System.out.println("Set Cheat");
+				}else if(request instanceof ChangeDifficultyRequest){
+					Config.DIFFICULTY = ((ChangeDifficultyRequest)request).getDifficulty();
+					this.multiPlayerSettingPanel.getSettingPanel().setDifficultyState();
 				}
 					
 			}

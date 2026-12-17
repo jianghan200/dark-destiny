@@ -10,8 +10,10 @@ public class Zombie1 extends Zombie{
 		super();
 		initAnimation(Config.SPRITE_PATH + "zombie1/",  Config.PLAYER_ROLE == role);
 		this.speed = STEP_VELOCITY = Config.ZOMBIE1_SPEED;
-		this.maxHealth = this.health = Config.ZOMBIE1_HEALTH;
-		this.attack = Config.ZOMBIE1_ATTACK;
+		this.maxHealth = this.health = Math.max(1, (int) Math.round(
+				Config.ZOMBIE1_HEALTH * Config.getZombieHealthMultiplier()));
+		this.attack = Math.max(1, (int) Math.round(
+				Config.ZOMBIE1_ATTACK * Config.getZombieAttackMultiplier()));
 		this.defense = 40;
 		this.reveal = Config.ZOMBIE1_REVEAL;
 		this.sound = new Sound(Config.VOICE_ZOMBIE_SELECTED_2);

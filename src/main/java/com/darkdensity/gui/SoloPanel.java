@@ -127,6 +127,9 @@ public class SoloPanel extends AbstractPanel {
 			JButton jb = (JButton) e.getSource();
 			JFrame jFrame = (JFrame) SoloPanel.this.getRootPane().getParent();
 			if (jb.equals(startGameBtn)) {
+				if (!settingPanel.isGameTimeValid()) {
+					return;
+				}
 				Config.PLAYER_ROLE = playerRole;
 				try {
 					jFrame.setContentPane(new GameWorld(jFrame, GameMode.SOLO));
