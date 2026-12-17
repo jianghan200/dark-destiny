@@ -159,7 +159,9 @@ public class FocusManager {
 			t.blur();
 		}
 		focusingTile.clear();
-		infoPanel.setFocusingTile(null);
+		if (infoPanel != null) {
+			infoPanel.setFocusingTile(null);
+		}
 	}
 
 	/**
@@ -235,12 +237,18 @@ public class FocusManager {
 	 */
 	private ArrayList<Tile> getTiles(Point fromTile, Point toTile) {
 		ArrayList<Tile> result = new ArrayList<Tile>();
-		for (int y = fromTile.y; y <= toTile.y; ++y) {
-			for (int x = fromTile.x; x < toTile.x; ++x) {
+		int minX = Math.min(fromTile.x, toTile.x);
+		int maxX = Math.max(fromTile.x, toTile.x);
+		int minY = Math.min(fromTile.y, toTile.y);
+		int maxY = Math.max(fromTile.y, toTile.y);
+		for (int y = minY; y <= maxY; ++y) {
+			for (int x = minX; x <= maxX; ++x) {
 				Grid grid = GridMapManager.gridMap.getGrid(x, y);
 				if (grid != null) {
 					for (Tile tile : grid) {
-						result.add(tile);
+						if (!tile.isDestroyed() && !result.contains(tile)) {
+							result.add(tile);
+						}
 					}
 				}
 			}

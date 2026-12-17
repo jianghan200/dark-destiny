@@ -1,13 +1,11 @@
 package com.darkdensity.gui;
 
 import java.awt.Color;
-import java.awt.Component;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Point;
+import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.awt.event.MouseListener;
-import java.awt.event.MouseMotionListener;
 import java.util.ArrayList;
 
 import javax.swing.JPanel;
@@ -17,156 +15,167 @@ import com.darkdensity.core.FocusManager;
 import com.darkdensity.core.GameWorld;
 import com.darkdensity.core.TileManager;
 import com.darkdensity.setting.Config;
-import com.darkdensity.tile.Building;
 import com.darkdensity.tile.Tile;
 
 /**
- * 
-* @ClassName: TilePanel
-* @Description: Tile panel is responsible for contain the sprite and buildings
-* @author Team A1
-* @date Mar 28, 2014 2:11:13 AM
+ * Draws all tiles in the visible viewport and routes mouse input to the
+ * {@link FocusManager}. Tiles are model objects, not child components, so
+ * hit-testing is done explicitly against the current camera position.
+ *
+ * @author Team A1
  */
-public class TilePanel extends JPanel implements MouseListener,
-		MouseMotionListener {
-	private TileManager tileManager;
-	private GameWorld gameWorld;
-	private FocusManager focusManager;
+public class TilePanel extends JPanel {
 
-	/**
-	 * 
-	* <p>Title: </p>
-	* <p>Description: </p> construct a new tile panel with a new tile manager
-	* @param tileManager
-	 */
+	private final TileManager tileManager;
+	private final GameWorld gameWorld;
+	private FocusManager focusManager;
+	private Tile hoveredTile;
+
 	public TilePanel(TileManager tileManager) {
 		this.gameWorld = tileManager.getGameWorld();
-		setSize(gameWorld.getWorldSize().width, gameWorld.getWorldSize().height);
-		this.setLayout(null);
+		this.tileManager = tileManager;
+		setSize(Config.PANEL_WIDTH, Config.PANEL_HEIGHT);
+		setLayout(null);
 		setFocusable(true);
 		setVisible(true);
 		setOpaque(false);
 		setLocation(0, 0);
-		this.tileManager = tileManager;
-		this.addMouseListener(this);
-		this.addMouseMotionListener(this);
+		MouseAdapter mouseHandler = new MouseAdapter() {
+			@Override
+			public void mouseClicked(MouseEvent e) {
+				handleMouseClicked(e);
+			}
+
+			@Override
+			public void mouseEntered(MouseEvent e) {
+				gameWorld.dispatchEvent(e);
+			}
+
+			@Override
+			public void mouseExited(MouseEvent e) {
+				setHoveredTile(null);
+				gameWorld.dispatchEvent(e);
+			}
+
+			@Override
+			public void mousePressed(MouseEvent e) {
+				gameWorld.dispatchEvent(e);
+			}
+
+			@Override
+			public void mouseReleased(MouseEvent e) {
+				gameWorld.dispatchEvent(e);
+			}
+
+			@Override
+			public void mouseDragged(MouseEvent e) {
+				gameWorld.dispatchEvent(e);
+			}
+
+			@Override
+			public void mouseMoved(MouseEvent e) {
+				Point world = toWorld(e.getX(), e.getY());
+				setHoveredTile(findTileAt(world.x, world.y, false));
+				gameWorld.dispatchEvent(e);
+			}
+		};
+		addMouseListener(mouseHandler);
+		addMouseMotionListener(mouseHandler);
 	}
 
-	/**
-	 * paint the tile panel
-	 */
-	@Override
-	public void paintComponent(Graphics g) {
-		Graphics2D g2d = (Graphics2D) g;
-		ArrayList<Tile> tiles = tileManager.getAllTile();
-		g2d.setColor(Color.WHITE);
-		for (Tile tile : tiles) {
-			if ((tile.getX() + tile.getWidth()) >= GameWorld.iRenderX
-					&& (tile.getY() + tile.getHeight()) >= GameWorld.iRenderY
-					&& tile.getX() <= (GameWorld.iRenderX + Config.PANEL_WIDTH)
-					&& tile.getY() <= (GameWorld.iRenderY + Config.PANEL_HEIGHT)) {
-				g2d.drawImage(tile.getImage(),
-						tile.getX() - GameWorld.iRenderX, tile.getY()
-								- GameWorld.iRenderY, this);
-				if (Config.DEBUGMODE) {
-					g2d.drawRect(tile.getX() - GameWorld.iRenderX, tile.getY()
-					- GameWorld.iRenderY, tile.getWidth(), tile.getHeight());
-				}
-				tile.setLocation(tile.getX() - GameWorld.iRenderX, tile.getY()
-						- GameWorld.iRenderY);
+	private Point toWorld(int panelX, int panelY) {
+		return new Point(GameWorld.iRenderX + panelX,
+				GameWorld.iRenderY + panelY);
+	}
+
+	private Tile findTileAt(int worldX, int worldY, boolean collectAll) {
+		Tile found = null;
+		for (Tile tile : tileManager.getAllTile()) {
+			if (tile.isDestroyed()) {
+				continue;
 			}
+			if (tile.contains(worldX - tile.getX(), worldY - tile.getY())) {
+				if (!collectAll) {
+					return tile;
+				}
+				if (found == null) {
+					found = tile;
+				}
+			}
+		}
+		return found;
+	}
+
+	private void setHoveredTile(Tile tile) {
+		if (hoveredTile == tile) {
+			return;
+		}
+		if (hoveredTile != null) {
+			hoveredTile.exited();
+		}
+		hoveredTile = tile;
+		if (hoveredTile != null) {
+			hoveredTile.entered();
 		}
 	}
 
-	//mouse listener for all the tiles
-	@Override
-	public void mouseClicked(MouseEvent e) {
-		ArrayList<Tile> focusTiles = new ArrayList<Tile>();
-		Class targetClass = Building.class;
-		int actualX = GameWorld.iRenderX + e.getX();
-		int actualY = GameWorld.iRenderY + e.getY();
-		for (Component component : this.getComponents()) {
-			if (((Tile) component).contains(actualX - component.getX(), actualY
-					- component.getY())) {
-				focusTiles.add((Tile) component);
+	private void handleMouseClicked(MouseEvent e) {
+		// Mouse exit/enter can clear hover; keep the pointer state in sync.
+		Point world = toWorld(e.getX(), e.getY());
+		setHoveredTile(findTileAt(world.x, world.y, false));
+
+		ArrayList<Tile> clickedTiles = new ArrayList<Tile>();
+		for (Tile tile : tileManager.getAllTile()) {
+			if (tile.isDestroyed()) {
+				continue;
+			}
+			if (tile.contains(world.x - tile.getX(), world.y - tile.getY())) {
+				clickedTiles.add(tile);
 			}
 		}
 		if (SwingUtilities.isLeftMouseButton(e)) {
-			focusManager.focus(focusTiles);
+			focusManager.focus(clickedTiles);
 			e.consume();
 		} else if (SwingUtilities.isRightMouseButton(e)) {
-			Point p = new Point(GameWorld.iRenderX + e.getX(),
-					GameWorld.iRenderY + e.getY());
-			focusManager.target(p, focusTiles);
+			focusManager.target(new Point(world.x, world.y), clickedTiles);
 		} else {
 			gameWorld.dispatchEvent(e);
 		}
 	}
 
 	@Override
-	public void mouseEntered(MouseEvent e) {
-		this.gameWorld.dispatchEvent(e);
+	protected void paintComponent(Graphics g) {
+		super.paintComponent(g);
+		Graphics2D g2d = (Graphics2D) g;
+		g2d.setColor(Color.WHITE);
+		for (Tile tile : tileManager.getAllTile()) {
+			int screenX = tile.getX() - GameWorld.iRenderX;
+			int screenY = tile.getY() - GameWorld.iRenderY;
+			int width = tile.getTileWidth();
+			int height = tile.getTileHeight();
+			if (screenX + width < 0 || screenY + height < 0
+					|| screenX > getWidth() || screenY > getHeight()) {
+				continue;
+			}
+			g2d.drawImage(tile.getImage(), screenX, screenY, this);
+			if (Config.DEBUGMODE) {
+				g2d.drawRect(screenX, screenY, width, height);
+			}
+		}
 	}
 
-	@Override
-	public void mouseExited(MouseEvent e) {
-		this.gameWorld.dispatchEvent(e);
-	}
-
-	@Override
-	public void mousePressed(MouseEvent e) {
-		this.gameWorld.dispatchEvent(e);
-	}
-
-	@Override
-	public void mouseReleased(MouseEvent e) {
-		this.gameWorld.dispatchEvent(e);
-	}
-
-	@Override
-	public void mouseDragged(MouseEvent e) {
-		this.gameWorld.dispatchEvent(e);
-	}
-
-	@Override
-	public void mouseMoved(MouseEvent e) {
-		this.gameWorld.dispatchEvent(e);
-	}
-
-	/**
-	 * 
-	* @Title: initTile 
-	* @Description: initial tile, set it to visible and add it this panel
-	* @param @param t
-	* @return void    
-	* @throws
-	 */
 	public void initTile(Tile t) {
-		t.setVisible(true);
 		t.setTilePanel(this);
-		this.add(t);
+		repaint();
 	}
 
-	/**
-	 * 
-	* @Title: removeTile 
-	* @Description: remove the tile
-	* @param @param t
-	* @return void    
-	* @throws
-	 */
 	public void removeTile(Tile t) {
-		this.remove(t);
+		if (hoveredTile == t) {
+			hoveredTile = null;
+		}
+		repaint();
 	}
 
-	/**
-	 * 
-	* @Title: setFocusManager 
-	* @Description: set focus manager
-	* @param @param focusManager
-	* @return void    
-	* @throws
-	 */
 	public void setFocusManager(FocusManager focusManager) {
 		this.focusManager = focusManager;
 	}
