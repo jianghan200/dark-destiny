@@ -98,7 +98,7 @@ public class SoloPanel extends AbstractPanel {
 		startGameBtn = new JButton(nls.startBtn);
 		initButton(startGameBtn);
 		startGameBtn.setSize(100, 20);
-		startGameBtn.setLocation(parent.getWidth() - startGameBtn.getWidth(),
+		startGameBtn.setLocation(Config.PANEL_WIDTH - startGameBtn.getWidth(),
 				20);
 
 		settingPanel = new SettingPanel();

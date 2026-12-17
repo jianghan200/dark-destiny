@@ -61,7 +61,6 @@ public class Config {
 	public static int PANEL_HEIGHT = 800;
 	public static int SENSITIVE_AREA = 20;
 	public static int SCREEN_MOVE_SPEED = 30;
-	public static final boolean IS_FULL_SCREEN = true;
 	// public static final String NLS_NAME =
 	// "com.darkdensity.setting.NLS_zh_HK";
 	public static String NLS_NAME = "com.darkdensity.setting.NLS";
@@ -72,10 +71,7 @@ public class Config {
 
 	// 768 is too large for my laptop
 	public static final String PANEL_TITLE = "Dark Destiny";
-	public static final boolean PANEL_IS_UNDECORATED = true;
 	public static final boolean PANEL_RESIZABLE = false;
-	public static final int PANEL_STARTUP_POSITION_X = 0;
-	public static final int PANEL_STARTUP_POSITION_Y = 0;
 
 	// Resource path
 	private static final String RESOURCE_PATH = "res/";

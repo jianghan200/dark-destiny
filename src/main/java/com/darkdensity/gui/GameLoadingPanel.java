@@ -42,7 +42,7 @@ public class GameLoadingPanel extends AbstractPanel {
 	public GameLoadingPanel(JFrame frame) throws IOException {
 		super(frame);
 		setLayout(null);
-		setSize(frame.getWidth(), frame.getHeight());
+		setSize(Config.PANEL_WIDTH, Config.PANEL_HEIGHT);
 		setBackground(Color.BLACK);
 
 		//iamge shows on the top

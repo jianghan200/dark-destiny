@@ -26,7 +26,7 @@ public class MapPanel extends JPanel {
 	public MapPanel(JFrame frame) {
 		this.frame = frame;
 		setLayout(null);
-		setSize(frame.getWidth(), frame.getHeight());
+		setSize(Config.PANEL_WIDTH, Config.PANEL_HEIGHT);
 		//Get map image
 		map = ImageLoader.loadImage(Config.MAP);
 	}

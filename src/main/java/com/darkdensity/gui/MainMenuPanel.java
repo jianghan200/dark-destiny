@@ -31,7 +31,7 @@ public class MainMenuPanel extends AbstractPanel {
 		super(frame);
 		//add the menu panel
 		JPanel menuPanel = new MainMenuMenuItem();
-		menuPanel.setLocation(frame.getWidth() - menuPanel.getWidth(), 0);
+		menuPanel.setLocation(Config.PANEL_WIDTH - menuPanel.getWidth(), 0);
 		add(menuPanel);
 	}
     

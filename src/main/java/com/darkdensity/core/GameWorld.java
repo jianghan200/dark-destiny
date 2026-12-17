@@ -145,7 +145,7 @@ public class GameWorld extends JLayeredPane {
 		this.frame = frame;
 		setLayout(null);
 		frame.requestFocusInWindow();
-		setSize(frame.getWidth(), frame.getHeight());
+		setSize(Config.PANEL_WIDTH, Config.PANEL_HEIGHT);
 		this.gameMode = gameMode;
 
 		init();
@@ -276,17 +276,17 @@ public class GameWorld extends JLayeredPane {
 		buildPanel.setGridMapManager(gridMapManager);
 		buildPanel.setVisible(false);
 
-		topMenuPanel.setLocation(frame.getWidth() - topMenuPanel.getWidth(), 0);
+		topMenuPanel.setLocation(Config.PANEL_WIDTH - topMenuPanel.getWidth(), 0);
 		topMenuPanel.setVisible(true);
-		miniMapPanel.setLocation(frame.getWidth() - miniMapPanel.getWidth(),
-				frame.getHeight() - miniMapPanel.getHeight());
+		miniMapPanel.setLocation(Config.PANEL_WIDTH - miniMapPanel.getWidth(),
+				Config.PANEL_HEIGHT - miniMapPanel.getHeight());
 		infoPanel.setLocation(
-				(frame.getWidth() - infoPanel.getWidth()) / 2 + 50,
-				frame.getHeight() - infoPanel.getHeight());
+				(Config.PANEL_WIDTH - infoPanel.getWidth()) / 2 + 50,
+				Config.PANEL_HEIGHT - infoPanel.getHeight());
 		infoPanel.setVisible(false);
 
 		funcPanel.setLocation(0,
-				(frame.getHeight() - funcPanel.getHeight()) / 2);
+				(Config.PANEL_HEIGHT - funcPanel.getHeight()) / 2);
 		if (Config.PLAYER_ROLE == PlayerRole.ZOMBIE) {
 			funcPanel.setVisible(false);
 		}
@@ -564,7 +564,7 @@ public class GameWorld extends JLayeredPane {
 		soundManager.getThreadPool().shutdown();
 		subPathManager.getThreadPool().shutdown();
 		frame.dispose();
-		new GameCore();
+		javax.swing.SwingUtilities.invokeLater(GameCore::new);
 	}
 
 	public JFrame getFrame() {
@@ -684,9 +684,28 @@ public class GameWorld extends JLayeredPane {
 	public void startGame() {
 		iRenderX = 3200;
 		iRenderY = 1200;
+		ensureBufferStrategy();
 		gameWorldThread.start();
 		frame.requestFocusInWindow();
+	}
 
+	/**
+	 * Creates the frame's buffer strategy on the event dispatch thread so the
+	 * render loop can start immediately. The game thread waits until it exists.
+	 */
+	private void ensureBufferStrategy() {
+		if (frame.getBufferStrategy() != null) {
+			return;
+		}
+		if (javax.swing.SwingUtilities.isEventDispatchThread()) {
+			frame.createBufferStrategy(2);
+		} else {
+			javax.swing.SwingUtilities.invokeLater(() -> {
+				if (frame.getBufferStrategy() == null) {
+					frame.createBufferStrategy(2);
+				}
+			});
+		}
 	}
 
 	public CommandFactory getCommandFactory() {

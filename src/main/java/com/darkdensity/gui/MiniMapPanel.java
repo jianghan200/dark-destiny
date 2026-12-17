@@ -68,8 +68,8 @@ public class MiniMapPanel extends AbstractPanel {
 		this.gameWorld = tileManager.getGameWorld();
 		this.tileManager = tileManager;
 
-		rectWidth = frame.getWidth() / scale;
-		rectHeight = frame.getHeight() / scale;
+		rectWidth = Config.PANEL_WIDTH / scale;
+		rectHeight = Config.PANEL_HEIGHT / scale;
 
 		setFocusable(false);
 		setVisible(true);

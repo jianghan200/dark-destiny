@@ -34,7 +34,7 @@ public class MapForegroundPanel extends JPanel {
 	public MapForegroundPanel(JFrame frame) {
 		this.frame = frame;
 		setLayout(null);
-		setSize(frame.getWidth(), frame.getHeight());
+		setSize(Config.PANEL_WIDTH, Config.PANEL_HEIGHT);
 		mapForeground = ImageLoader.loadImage(Config.MAP_FOREGROUND_PATH);
 	}
 

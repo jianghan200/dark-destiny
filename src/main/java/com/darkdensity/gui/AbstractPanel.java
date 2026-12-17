@@ -77,7 +77,7 @@ public abstract class AbstractPanel extends JPanel {
 		}
 		this.frame = frame;
 		setLayout(null);
-		setSize(frame.getWidth(), frame.getHeight());
+		setSize(Config.PANEL_WIDTH, Config.PANEL_HEIGHT);
 	}
 
 	/**

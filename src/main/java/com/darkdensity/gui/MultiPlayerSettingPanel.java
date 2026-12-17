@@ -84,7 +84,7 @@ public class MultiPlayerSettingPanel extends AbstractPanel {
 			initButton(startGameBtn);
 			startGameBtn.setSize(100, 20);
 			startGameBtn.setLocation(
-					parent.getWidth() - startGameBtn.getWidth(), 20);
+					Config.PANEL_WIDTH - startGameBtn.getWidth(), 20);
 		}
 		
 		// chat panel

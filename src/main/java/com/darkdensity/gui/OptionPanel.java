@@ -56,7 +56,7 @@ public class OptionPanel extends JPanel implements ItemListener {
 		this.frame = frame;
 		this.nls = NLS.getInstance();
 		this.setLayout(null);
-		this.setSize(frame.getWidth(), frame.getHeight());
+		this.setSize(Config.PANEL_WIDTH, Config.PANEL_HEIGHT);
 		this.setBackground(new Color(0, 0, 0, 70));
 		this.setOpaque(false);
 

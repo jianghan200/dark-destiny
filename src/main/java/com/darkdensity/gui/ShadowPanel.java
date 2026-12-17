@@ -70,12 +70,12 @@ public class ShadowPanel extends JPanel {
 		GraphicsConfiguration gc = ge.getDefaultScreenDevice()
 				.getDefaultConfiguration();
 		//creat buffer iamge
-		BufferedImage buffer = gc.createCompatibleImage(frame.getWidth(),
-				frame.getHeight(), Transparency.TRANSLUCENT);
+		BufferedImage buffer = gc.createCompatibleImage(Config.PANEL_WIDTH,
+				Config.PANEL_HEIGHT, Transparency.TRANSLUCENT);
 		Graphics2D graphics = buffer.createGraphics();
 		//control fog area
-		Area fogArea = new Area(new Rectangle(0, 0, frame.getWidth(),
-				frame.getHeight()));
+		Area fogArea = new Area(new Rectangle(0, 0, Config.PANEL_WIDTH,
+				Config.PANEL_HEIGHT));
 		//get all the tile	
 		ArrayList<Tile> tiles = new ArrayList<Tile>();
 		if (Config.PLAYER_ROLE == PlayerRole.SURVIVOR) {

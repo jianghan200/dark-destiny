@@ -1,86 +1,100 @@
 package com.darkdensity.core;
 
 import java.awt.Color;
-import java.awt.DisplayMode;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.Image;
 import java.awt.Point;
 import java.awt.Toolkit;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 
-import javax.swing.JComponent;
 import javax.swing.JFrame;
-import javax.swing.JPanel;
 
 import com.darkdensity.gui.MainMenuPanel;
 import com.darkdensity.setting.Config;
-import com.darkdensity.setting.Constant.GameMode;
 import com.darkdensity.sound.MusicPlayer;
 import com.darkdensity.util.ImageLoader;
 
-
-
-
 /**
-* @ClassName: GameCore
-* @Description: Entry point for the whole game
-* @author Team A1 - Hei Yin Wong
-*/
+ * Owns the application window and the top-level screens.
+ *
+ * <p>The game uses a fixed-size window whose content area is exactly
+ * {@link Config#PANEL_WIDTH} by {@link Config#PANEL_HEIGHT}. Menus are ordinary
+ * Swing components; gameplay renders into a buffer strategy created when
+ * gameplay starts.</p>
+ *
+ * <p>Must be created on the Swing event dispatch thread.</p>
+ *
+ * @author Team A1 - Hei Yin Wong
+ */
+public final class GameCore {
 
-public class GameCore {
-
-	private JPanel displayPanel;
+	/** Kept for code that needs the shared window; never null after construction. */
 	public static JFrame frame;
-	GameWorld gameWorld = null;
-	
+
+	/** Background music for the menus. */
 	public static MusicPlayer mu;
-	
-	/**
-	 * 
-	* <p>Title: </p> Game core
-	* <p>Description: </p> a JFrame that contains all the game gui
-	 */
+
 	public GameCore() {
-		if(!Config.DEBUGMODE){
-			System.out.close();
-		}
-		// Switch to full screen 
-		ScreenManager screen = new ScreenManager();
-		DisplayMode displayMode = screen.getCurrentDisplayMode();
-		screen.setFullScreen(displayMode);
-		
-		// Initialize frame
-		if(Config.IS_FULL_SCREEN){
-			frame = screen.getFullScreenWindow();
-		}else{
-			frame = new JFrame();
-			frame.setSize(1024, 700);// set the size
-			frame.setFocusable(true);
-			frame.setResizable(false);// forbid resize
-			frame.setLocationRelativeTo(null);// center
-			frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-			frame.setUndecorated(true);
-		}
-		
-		frame.setBackground(Color.white);
-		frame.setForeground(Color.white);
-		frame.setTitle(Config.PANEL_TITLE);
-		frame.setLayout(null);
-		// Set the frame to transparent
-		((JComponent) frame.getContentPane()).setOpaque(false);
+		frame = createWindow();
+		showMainMenu();
 		frame.setVisible(true);
-		
-		
-		// Set the cursor for the game
-		frame.setCursor(Toolkit.getDefaultToolkit().createCustomCursor(
-				ImageLoader.loadImage(Config.CURSOR_PATH), new Point(11, 2), "cursor"));
-		
-		// Show main menu
-		MainMenuPanel mp = new MainMenuPanel(frame);
-		displayPanel = mp;
-		frame.setContentPane(displayPanel);
-		
-		// Play background music
+		frame.requestFocus();
+		startBackgroundMusic();
+	}
+
+	private static JFrame createWindow() {
+		JFrame newFrame = new JFrame(Config.PANEL_TITLE);
+		newFrame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+		newFrame.setResizable(Config.PANEL_RESIZABLE);
+		newFrame.setBackground(Color.WHITE);
+		newFrame.setForeground(Color.WHITE);
+		newFrame.setFocusable(true);
+		newFrame.setLayout(null);
+		newFrame.getContentPane().setPreferredSize(
+				new Dimension(Config.PANEL_WIDTH, Config.PANEL_HEIGHT));
+		newFrame.pack();
+		newFrame.setLocationRelativeTo(null);
+		installCursor(newFrame);
+		newFrame.addWindowListener(new WindowAdapter() {
+			@Override
+			public void windowClosing(WindowEvent e) {
+				if (mu != null) {
+					mu.setMusicStop();
+				}
+			}
+		});
+		return newFrame;
+	}
+
+	private static void installCursor(JFrame newFrame) {
+		Image cursorImage = ImageLoader.loadImage(Config.CURSOR_PATH);
+		if (cursorImage == null) {
+			return;
+		}
+		try {
+			newFrame.setCursor(Toolkit.getDefaultToolkit().createCustomCursor(
+					cursorImage, new Point(11, 2), "cursor"));
+		} catch (IllegalArgumentException e) {
+			// Some platforms reject custom cursors; the default cursor is fine.
+			newFrame.setCursor(Cursor.getDefaultCursor());
+		}
+	}
+
+	/** Replaces the window content with the main menu. */
+	public void showMainMenu() {
+		MainMenuPanel mainMenu = new MainMenuPanel(frame);
+		frame.setContentPane(mainMenu);
+		frame.revalidate();
+		frame.repaint();
+	}
+
+	private void startBackgroundMusic() {
+		if (mu != null) {
+			mu.setMusicStop();
+		}
 		mu = new MusicPlayer(Config.BACKGROUND_MUSIC_PATH);
 		mu.start();
 	}
-
-
 }
